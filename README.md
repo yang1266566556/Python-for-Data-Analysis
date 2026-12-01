@@ -14,6 +14,19 @@
 - **铁路网络分析** - 日期约束行程、时间矩阵、降维与聚类
 - **数据可视化** - 使用 Matplotlib/Seaborn 进行图表绘制
 
+## 文档
+
+课件代码整理与学习笔记位于 [`docs/`](docs/)，入口为 [docs/README.md](docs/README.md)。
+
+| 文档 | 说明 |
+|---|---|
+| [docs/README.md](docs/README.md) | 文档索引：目录职责、课件章节对照表、命名与维护约定 |
+| [机器学习课件代码学习笔记.md](docs/机器学习课件代码学习笔记.md) | 主笔记：第 2–13 章课件代码转录、逐段讲解、适配脚本与图表解读 |
+| [docs/code/](docs/code/) | 24 个可运行脚本，与笔记各节一一对应 |
+| [docs/tools/check_docs.py](docs/tools/check_docs.py) | 文档链接与锚点自检 |
+
+> `docs/` 是**课件整理**，`notebooks/` 是**个人练习与作业**，两者分开维护、互不覆盖。章节对照见 [docs/README.md 第 3 节](docs/README.md#3-课件章节对照表)。
+
 ## 项目结构
 
 ```
@@ -22,7 +35,14 @@
 ├── start-jupyter.ps1        # Jupyter 启动脚本 (PowerShell)
 ├── start-jupyter.bat        # Jupyter 启动脚本 (批处理)
 ├── fix-open-design-dsh-credentials.ps1
-├── notebooks/               # Jupyter 笔记目录
+├── docs/                    # 课件整理：笔记、脚本、图（入口 docs/README.md）
+│   ├── README.md            #   文档索引与维护约定
+│   ├── 机器学习课件代码学习笔记.md
+│   ├── code/                #   24 个可运行脚本（ch02–ch10_13）
+│   ├── assets/figures/     #   51 张图（由脚本生成）
+│   ├── output/              #   脚本产物（xlsx / csv）
+│   └── tools/               #   文档自检脚本
+├── notebooks/               # Jupyter 笔记目录（个人练习与作业）
 │   ├── Unit2-Numpy.ipynb
 │   ├── Unit2-Scipy.ipynb
 │   ├── Unit2-pandas.ipynb
