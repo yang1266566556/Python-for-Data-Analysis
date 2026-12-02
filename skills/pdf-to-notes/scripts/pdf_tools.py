@@ -32,14 +32,27 @@ except ImportError:  # pragma: no cover
 
 
 # ═══════════════════════════ 通用 ═══════════════════════════
+def _load_fitz():
+    """PyMuPDF 2.x 推荐 `import pymupdf`，旧版只有 `fitz`。两者都兼容。"""
+    try:
+        import pymupdf as fitz  # type: ignore
+        return fitz
+    except ImportError:
+        try:
+            import fitz  # type: ignore
+            return fitz
+        except ImportError:
+            return None
+
 def _npages(pdf: Path) -> int:
     """读页数：优先 PyMuPDF，其次 qpdf。失败返回 0（表示未知）。"""
-    try:
-        import fitz  # type: ignore
-        with fitz.open(pdf) as doc:
-            return doc.page_count
-    except Exception:
-        pass
+    fitz = _load_fitz()
+    if fitz is not None:
+        try:
+            with fitz.open(pdf) as doc:
+                return doc.page_count
+        except Exception:
+            pass
     try:
         out = subprocess.run(["qpdf", "--show-npages", str(pdf)],
                              capture_output=True, text=True, timeout=60)
@@ -63,9 +76,8 @@ def _split_pages(s: str) -> list[str]:
 
 
 def _text_pymupdf(pdf: Path, tmp: Path) -> list[str] | None:
-    try:
-        import fitz  # type: ignore
-    except ImportError:
+    fitz = _load_fitz()
+    if fitz is None:
         return None
     try:
         with fitz.open(pdf) as doc:
@@ -207,9 +219,8 @@ def _count_pngs(d: Path) -> int:
 
 
 def _render_pymupdf(pdf: Path, outdir: Path, dpi: int) -> int:
-    try:
-        import fitz  # type: ignore
-    except ImportError:
+    fitz = _load_fitz()
+    if fitz is None:
         return 0
     try:
         with fitz.open(pdf) as doc:
