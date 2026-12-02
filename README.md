@@ -25,6 +25,9 @@
 | [机器学习课件代码学习笔记.md](docs/机器学习课件代码学习笔记.md) | 主笔记：第 2–13 章课件代码转录、逐段讲解、适配脚本与图表解读 |
 | [docs/code/](docs/code/) | 24 个可运行脚本，与笔记各节一一对应 |
 | [docs/tools/check_docs.py](docs/tools/check_docs.py) | 文档链接与锚点自检 |
+| [skills/courseware-code-notes/](skills/courseware-code-notes/SKILL.md) | 「课件 PDF → 学习笔记」工作流，跨 Agent 可用（Codex / Claude Code / WorkBuddy） |
+
+> 使用 AI Agent 协作时，先读 [AGENTS.md](AGENTS.md)（项目约定）与 [skills/courseware-code-notes/SKILL.md](skills/courseware-code-notes/SKILL.md)（工作流）。
 
 > `docs/` 是**课件整理**，`notebooks/` 是**个人练习与作业**，两者分开维护、互不覆盖。章节对照见 [docs/README.md 第 3 节](docs/README.md#3-课件章节对照表)。
 
