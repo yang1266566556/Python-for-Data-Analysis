@@ -14,8 +14,8 @@
 |---|---|---|
 | `docs/README.md` | 本文件：文档入口、章节对照、命名与维护约定 | 手动 |
 | `docs/机器学习课件代码学习笔记.md` | 主笔记（课件代码转录、讲解、适配脚本说明、图表解读） | 手动 |
-| `docs/code/` | 24 个可运行脚本，与笔记各节一一对应 | 手动 |
-| `docs/assets/figures/` | 51 张图，**全部由脚本生成**，请勿手改 | 脚本生成 |
+| `docs/code/` | 27 个可运行脚本，与笔记各节一一对应 | 手动 |
+| `docs/assets/figures/` | 59 张图，**全部由脚本生成**，请勿手改 | 脚本生成 |
 | `docs/output/` | 脚本产物（xlsx / csv），可随时删除重建 | 脚本生成 |
 | `docs/tools/check_docs.py` | 链接与锚点自检脚本 | 手动 |
 
@@ -53,9 +53,9 @@
 | 第 4 章 分类质量评价与不平衡分类 | [§7](机器学习课件代码学习笔记.md#7-第-4-章下-分类质量评价与不平衡分类) | `ch04_classification_metrics_imbalance.py`、`ch04_overfitting_complexity.py` | `homework1`–`8`，[不平衡分类专题](../notebooks/imbalanced_classification/README.md) |
 | 第 5 章 神经网络 | [§8](机器学习课件代码学习笔记.md#8-第-5-章--神经网络) | `ch05_mlp_from_scratch.py` | — |
 | 第 6 章 智能计算 | [§9](机器学习课件代码学习笔记.md#9-第-6-章--智能计算) | `ch06_*.py`（4 个） | — |
-| 第 7 章 数据预处理 | [§10](机器学习课件代码学习笔记.md#10-第-7-章--数据预处理) | `ch07_data_cleaning_feature_selection.py`、`ch07_pca_dimensionality_reduction.py` | `hw02_07_dimensionality_reduction.ipynb` |
-| 第 8 章 聚类 | [§11](机器学习课件代码学习笔记.md#11-第-8-章--聚类) | `ch08_clustering_methods_comparison.py` | `hw02_08_clustering.ipynb`，[铁路分析专题](../notebooks/railway_analysis/README.md) |
-| 第 9 章 集成学习 | [§12](机器学习课件代码学习笔记.md#12-第-9-章--集成学习) | `ch09_ensemble_methods_comparison.py` | — |
+| 第 7 章 数据预处理 | [§10](机器学习课件代码学习笔记.md#10-第-7-章--数据预处理) | `ch07_data_cleaning_feature_selection.py`、`ch07_pca_dimensionality_reduction.py`、`ch07_03_lda_mds_tsne.py` | `hw02_07_dimensionality_reduction.ipynb` |
+| 第 8 章 聚类 | [§11](机器学习课件代码学习笔记.md#11-第-8-章--聚类) | `ch08_clustering_methods_comparison.py`、`ch08_02_kmeans_variants.py` | `hw02_08_clustering.ipynb`，[铁路分析专题](../notebooks/railway_analysis/README.md) |
+| 第 9 章 集成学习 | [§12](机器学习课件代码学习笔记.md#12-第-9-章--集成学习) | `ch09_ensemble_methods_comparison.py`、`ch09_02_stacking_from_scratch.py` | — |
 | 第 10–13 章 半监督 / CV / NLP / RL | [§13](机器学习课件代码学习笔记.md#13-第-1013-章--概念索引与最小可运行示例) | `ch10_13_concept_demos.py` | — |
 
 > **两类内容的区别**：`docs/` 是**课件整理**（把老师的截图代码转录、修正、补讲解）；`notebooks/` 是**自己的练习**（原始运行记录，含作业）。两者不合并、不互相覆盖。
@@ -131,3 +131,4 @@ python docs/tools/check_docs.py --verbose
 | `notebooks/railway_stage1*.ipynb`（3 个） | 第二次作业的早期版本，由 `hw02_*` 取代，仅作过程记录 |
 | `docs/output/` 是否纳入版本库 | 属可重建产物，当前保留作为复现证据 |
 | 第 5、10–13 章「全章无代码」的结论 | 已逐页核对 744 页（2026-12-02），见主笔记 §15.2 第 1 条 |
+| 第 4 章（下）p84–99 重采样 | 已核对为示意图，无代码 |
