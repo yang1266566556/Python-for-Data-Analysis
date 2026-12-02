@@ -1,0 +1,63 @@
+# 核心代码8修复：NameError: name 'ROOT' is not defined
+# 原因：ROOT是前面辅助代码中定义的变量；新内核或新Notebook没有这些变量。
+# 核心代码7已经成功，不需要重新运行。
+# 本TXT按“辅助准备 → 核心代码8”两段粘贴到pda312内核运行。
+# 依赖：标准库、requests；后续核心代码9使用已有pandas。
+# 查询日期仍为2026-11-18；原采集结果保留，不能改日期混入新版本。
+#
+# 已核验的另一处暂停：原11月11日采集在第195组长春→沈阳时遇到字典外站码TAI。
+# 原始响应提供的站名存在歧义；两行只标记station_metadata_unresolved，
+# 不推断真实车站、不加入有效时间表或最小值。其余137条记录已验证可保留。
+# 助手仅离线复核旧响应并建立续采分支，没有代为执行新的铁路查询。
+# 续采起点：195/995组，5295条有效记录；剩余800组。
+
+
+# %% 辅助准备：可在新Notebook或重启后的内核单独执行【无需单独截图】
+# 输入：已保存的项目路径和scripts目录。
+# 输出：解释器与“路径及模块已加载”。
+# 重新运行本段只加载代码，不触发联网采集。
+import sys
+import importlib
+from pathlib import Path
+import pandas as pd
+from IPython.display import display
+
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+assert (ROOT / "scripts/stage1c_recovery.py").is_file(), "修复脚本未找到，请回传此错误"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage1_collect, stage1c_collect, stage1c_recovery
+for module in (stage1_collect, stage1c_collect, stage1c_recovery):
+    importlib.reload(module)
+print("解释器：", sys.executable)
+print("路径及模块已加载；可运行下面的核心代码8。")
+
+
+# %% 问题1—核心代码8：经核验的断点续采【必须运行并截图】
+# 功能：复用195组已核验响应，只查询未完成的800组方向。
+# 输入：config/stage1c_collection_v20261118.json、原始响应与复核分支。
+# 完整实现：scripts/stage1c_collect.py与scripts/stage1c_recovery.py。
+# 预计输出：采集目录、累计进度、完成/剩余请求数、有效及未解析站点记录数。
+# 应截图：本段代码＋最终进度和汇总输出；中间每25组进度不必逐条截图。
+# 保存位置：data/raw/user_stage1c_*_reviewed/保存新请求和检查点；
+#           data/processed/同名目录/保存CSV及collection_summary.json。
+# 额外表格：unresolved_station_records.csv保存被隔离的两行来源及原始行号。
+# 本段正常运行约40分钟起；可将MAX_QUERIES改为100先采一批，随后重复本段续采。
+# 只运行一个采集任务。若有新的blocking_error，回传错误，不重复请求或删除锁文件。
+# 若出现“Collection spans over 48h”，回传提示；这是原快照时间跨度限制，
+# 不能通过修改时间戳或强行清空标记来绕过。
+MAX_QUERIES = 995  # 这是本次上限；实际只请求尚未完成的部分，也可先改为100
+collection = stage1c_recovery.collect_recovered(max_queries=MAX_QUERIES)
+COLLECTION_OUT = Path(collection["output_dir"])
+for key in ["query_date", "completed_queries", "remaining_queries", "train_records",
+            "unavailable_timetable_records", "unresolved_station_record_count", "blocking_error"]:
+    print(f"{key}: {collection[key]}")
+print("保存位置：", COLLECTION_OUT)
+print("matrix_ready:", collection["matrix_ready"], "（当前仍是直达查询表）")
+
+
+# 本段执行结束后，继续原TXT里的“问题1—核心代码9”。
+# 本TXT已提供ROOT、pd、display和COLLECTION_OUT，因此无需重跑核心代码7。
+# 当前截图中的NameError在联网前出现，不会覆盖数据或触发重复采集。
+# 回传本修复版核心代码8及其对应输出；请保留核心代码7已经成功的原截图。

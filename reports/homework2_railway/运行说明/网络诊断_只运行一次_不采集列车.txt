@@ -1,0 +1,136 @@
+# 辅助诊断：连续初始化超时后，只检查网络，不再重试采集
+# 适用内核：Python for Data Analysis (pda312)。本文件全部作为一个Python单元格运行一次。
+# 不用重跑27/28/29，不删除任何blocked.json，不修改旧数据、代理、DNS或证书设置。
+# 这不是新增的作业核心代码，不需要把本次网络排障截图加入报告正文。
+#
+# 已确认：16:42和17:02两次都在GET官方首页时超时，均为0个列车查询检查点。
+# 把超时从10/20调为30/45仍未解决，故停止继续延长等待和重复6组采集。
+# 单凭ReadTimeout无法判断是本地网络、代理、TLS握手、网络链路还是服务器响应问题。
+# 本单元格检查：当前内核实际采用的代理（隐藏密码）、DNS、TCP/TLS阶段、两个官方网页的HTTP响应。
+# 最多2次网页GET，另有1次无HTTP请求的TCP/TLS诊断；不访问任何列车查询接口，无自动重试。
+# 有配置代理时跳过直接TCP/TLS诊断，避免绕过代理；保持requests原有环境配置及TLS证书验证。
+# 预计数秒至约一分钟；若DNS/网络系统调用本身卡住，可能更久，输出会标明当前阶段。
+# 保存：data/diagnostics/network_check_*/network_diagnostic.json、network_checks.csv。
+# 回传打印输出和诊断表截图即可。失败时还请手动在浏览器打开下方官方网址，并说明能否打开。
+
+import sys, os, re, json, ssl, socket, time, urllib.request
+from pathlib import Path
+from datetime import datetime, timedelta, timezone
+from urllib.parse import urlsplit
+import pandas as pd
+import requests
+from IPython.display import display, HTML
+
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+TZ_CHECK = timezone(timedelta(hours=8))
+OUT_CHECK = ROOT / "data/diagnostics" / ("network_check_" + datetime.now(TZ_CHECK).strftime("%Y%m%d_%H%M%S_%f"))
+OUT_CHECK.mkdir(parents=True, exist_ok=False)
+HOST_CHECK = "kyfw.12306.cn"
+URL_CHECK = "https://kyfw.12306.cn/otn/leftTicket/init"
+
+def redact_check(value):
+    text = str(value)
+    return re.sub(r"([A-Za-z][A-Za-z0-9+.-]*://)[^\s/@]+(?::[^\s/@]*)?@", r"\1<credentials-hidden>@", text)[:400]
+
+def proxy_summary_check(mapping):
+    result = {}
+    for key, value in mapping.items():
+        if key.lower() not in ("http", "https", "all") or not value:
+            continue
+        try:
+            parsed = urlsplit(value if "://" in value else "http://" + value)
+            result[key] = {"scheme": parsed.scheme, "host": parsed.hostname, "port": parsed.port,
+                           "credentials_present": bool(parsed.username or parsed.password)}
+        except ValueError:
+            result[key] = {"configured": True, "details": "unrecognized format; value omitted"}
+    return result
+
+# 只记录代理的协议、主机、端口和是否含认证，不保存用户名、密码或完整环境变量值。
+effective_check = requests.utils.get_environ_proxies(URL_CHECK)
+safe_effective_check = proxy_summary_check(effective_check)
+diagnostic_check = {
+    "actor": "user", "started_at": datetime.now(TZ_CHECK).isoformat(), "interpreter": sys.executable,
+    "requests_version": requests.__version__, "openssl_version": ssl.OPENSSL_VERSION,
+    "effective_requests_proxy": safe_effective_check,
+    "os_proxy_configured_protocols": sorted(k for k in urllib.request.getproxies() if k.lower() in ("http", "https", "all")),
+    "custom_ca_environment_present": {k: bool(os.environ.get(k)) for k in ("REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE")},
+    "automatic_http_retry": False, "train_query_requests": 0, "research_data_modified": False,
+}
+checks_check = []
+
+def add_check(stage, outcome, detail, elapsed):
+    row = {"stage": stage, "outcome": outcome, "detail": redact_check(detail), "seconds": round(elapsed, 2)}
+    checks_check.append(row)
+    print(stage, outcome, row["detail"], "耗时", row["seconds"], "秒", flush=True)
+    diagnostic_check["checks"] = checks_check
+    (OUT_CHECK / "network_diagnostic.json").write_text(json.dumps(diagnostic_check, ensure_ascii=False, indent=2), encoding="utf-8")
+
+print("当前解释器：", sys.executable)
+print("本内核实际采用的代理（已隐藏认证信息）：", safe_effective_check or "未发现")
+print("开始DNS解析……", flush=True)
+started_check = time.monotonic()
+addresses_check = []
+try:
+    addresses_check = socket.getaddrinfo(HOST_CHECK, 443, type=socket.SOCK_STREAM)
+    families_check = sorted({"IPv4" if a[0] == socket.AF_INET else "IPv6" if a[0] == socket.AF_INET6 else str(a[0]) for a in addresses_check})
+    add_check("DNS", "ok", f"返回{len(addresses_check)}个地址；类型{families_check}（未输出地址）", time.monotonic()-started_check)
+except OSError as error:
+    add_check("DNS", "failed", type(error).__name__ + ": " + str(error), time.monotonic()-started_check)
+
+# 单个解析地址的分阶段检查。代理存在时跳过，不以关闭代理作为自动替代方案。
+if safe_effective_check:
+    add_check("TCP/TLS", "skipped", "当前内核采用代理，仅用下方requests检查既有代理路径", 0)
+elif addresses_check:
+    sock_check = None
+    tls_check = None
+    try:
+        family_check, kind_check, protocol_check, _, endpoint_check = addresses_check[0]
+        print("开始单地址TCP连接检查……", flush=True)
+        started_check = time.monotonic()
+        sock_check = socket.socket(family_check, kind_check, protocol_check)
+        sock_check.settimeout(4)
+        sock_check.connect(endpoint_check)
+        add_check("TCP:443", "ok", "首个DNS地址连接成功；单地址结果不代表所有CDN节点", time.monotonic()-started_check)
+        print("开始TLS握手检查（保持证书验证）……", flush=True)
+        started_check = time.monotonic()
+        sock_check.settimeout(6)
+        tls_check = ssl.create_default_context().wrap_socket(sock_check, server_hostname=HOST_CHECK)
+        add_check("TLS", "ok", "握手及系统默认CA证书验证通过；" + str(tls_check.version()), time.monotonic()-started_check)
+    except (OSError, ssl.SSLError) as error:
+        stage_check = "TLS" if any(x["stage"] == "TCP:443" and x["outcome"] == "ok" for x in checks_check) else "TCP:443"
+        add_check(stage_check, "failed", type(error).__name__ + ": " + str(error), time.monotonic()-started_check)
+    finally:
+        if tls_check is not None:
+            tls_check.close()
+        elif sock_check is not None:
+            sock_check.close()
+else:
+    add_check("TCP/TLS", "skipped", "本机DNS未取得地址", 0)
+
+# 每个网址只GET一次，收到HTTP头即关闭，不跟随重定向，不读取完整网页或发起列车请求。
+for label_check, url_check in [("GET_kyfw", URL_CHECK), ("GET_www", "https://www.12306.cn/")]:
+    print("开始", label_check, "（连接/读取上限6/8秒，无自动重试）……", flush=True)
+    session_check = requests.Session()
+    session_check.mount("https://", requests.adapters.HTTPAdapter(max_retries=0))
+    started_check = time.monotonic()
+    try:
+        with session_check.get(url_check, timeout=(6, 8), stream=True, allow_redirects=False, verify=True) as response_check:
+            status_check = response_check.status_code
+            add_check(label_check, "http_response", f"HTTP {status_check}；收到响应头；不跟随重定向、不访问列车接口", time.monotonic()-started_check)
+    except requests.RequestException as error:
+        add_check(label_check, "failed", type(error).__name__ + ": " + str(error), time.monotonic()-started_check)
+    finally:
+        session_check.close()
+
+diagnostic_check["finished_at"] = datetime.now(TZ_CHECK).isoformat()
+(OUT_CHECK / "network_diagnostic.json").write_text(json.dumps(diagnostic_check, ensure_ascii=False, indent=2), encoding="utf-8")
+display(pd.DataFrame(checks_check))
+pd.DataFrame(checks_check).to_csv(OUT_CHECK / "network_checks.csv", index=False, encoding="utf-8-sig")
+print("诊断保存目录：", OUT_CHECK)
+print("此诊断没有采集列车或修改网络配置；此前987/992的研究结果保持原样。")
+print("请回传以上输出。另请在浏览器手动打开下面网址，并说明：能正常打开 / 同样打不开。")
+display(HTML('<a href="https://kyfw.12306.cn/otn/leftTicket/init" target="_blank" rel="noopener noreferrer">在浏览器查看12306官方查询首页</a>'))
+# 不根据单个阶段的成功/失败自动改代理、禁用证书、替换服务域名或继续重试采集。
+# 若浏览器正常而此内核失败，再按真实诊断结果确定环境差异；若均失败，再商量网络恢复后的安排。
+# 本文件是辅助排障，不是新的作业核心截图要求，报告不逐次写入网络失败过程。

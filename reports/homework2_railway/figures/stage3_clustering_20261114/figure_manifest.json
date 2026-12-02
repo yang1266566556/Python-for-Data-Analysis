@@ -1,0 +1,141 @@
+{
+  "checked_at": "2026-11-14T17:57:02.150163+08:00",
+  "user_cluster_output": "data/analysis/user_stage3_clustering_20261114_171710_794272",
+  "numeric_verification": "evidence/user_stage3_verified_20261114/verification.json",
+  "verified_runs": 198,
+  "representative_partitions": 102,
+  "figure_count": 10,
+  "formats": [
+    "300dpi PNG",
+    "vector PDF"
+  ],
+  "skill": "r-academic-plots",
+  "skill_helper_used": true,
+  "private_book_originals_available": false,
+  "all_figures_titled": true,
+  "visual_qa_passed": true,
+  "scientific_models_fitted_by_assistant": false,
+  "visual_checks": [
+    "city labels and clipping",
+    "raw33 and raw34 scopes",
+    "original-rail versus embedding scores",
+    "DBSCAN noise and unavailable silhouette",
+    "native HAC heights and k4 cuts",
+    "cluster-size imbalance",
+    "special-region assumptions"
+  ],
+  "display_color_policy": "Within algorithm, display colors matched to raw33 by positive-overlap Hungarian assignment; original labels unchanged; different algorithms do not share scientific cluster meaning.",
+  "runtime_warning": "Warning message:\npackage 'patchwork' was built under R version 4.6.1",
+  "code": [
+    {
+      "file": "scripts/stage3_plot_inputs.py",
+      "sha256": "b659b7ed761567a95788d4ac415eefca6584177f5df0c2cb5cae372c417cc2c0"
+    },
+    {
+      "file": "scripts/stage3_R_figures.R",
+      "sha256": "5334f1427c98d9720cbfee0253ca6a7b420bef9bd42828a995e132f5634f734b"
+    }
+  ],
+  "assets": [
+    {
+      "file": "cluster_DBSCAN_sensitivity.pdf",
+      "sha256": "be23ee2fc630ed951a66c1b25d12b55d227f85a1728890c991eb455bb19277fb",
+      "bytes": 69462
+    },
+    {
+      "file": "cluster_DBSCAN_sensitivity.png",
+      "sha256": "0a361ac49baa91b433faf15004990d300bb258a53d941d6576e848818ac2e13a",
+      "bytes": 295957
+    },
+    {
+      "file": "cluster_HAC_trees.pdf",
+      "sha256": "60443916b79c7ac1b51e8cf7a882ffcb5a0aab27ac14a2982e021191a2ef8a17",
+      "bytes": 92062
+    },
+    {
+      "file": "cluster_HAC_trees.png",
+      "sha256": "a622224b63b43a4f765e9508ddd9b54d98662e53bad56122e47c814e1c8c6d7e",
+      "bytes": 183757
+    },
+    {
+      "file": "cluster_input_vs_rail_quality.pdf",
+      "sha256": "e65347efda36404396d1767fa7c4ae07f9dcc4a895f1e9bcdcb9d14d10430f84",
+      "bytes": 78632
+    },
+    {
+      "file": "cluster_input_vs_rail_quality.png",
+      "sha256": "e93bd40ceeec79824bc956e216748320d3e67680f91bf139322249d1b90fe274",
+      "bytes": 181732
+    },
+    {
+      "file": "cluster_k_sensitivity.pdf",
+      "sha256": "0c628cbb09cb20edd7ac8df49dccd12d33cb3d3ca7f1e253d3f51d4e3260677d",
+      "bytes": 66133
+    },
+    {
+      "file": "cluster_k_sensitivity.png",
+      "sha256": "e70938ef25c77fb4d0fc2e9114691804cd72b565fd9f12d45cc599281f3e4467",
+      "bytes": 182124
+    },
+    {
+      "file": "cluster_PAM_seed_stability.pdf",
+      "sha256": "f135ef842c75dcc5251aa86caaf1d840fb24f3366785eadaf9c33593879fbfcd",
+      "bytes": 58142
+    },
+    {
+      "file": "cluster_PAM_seed_stability.png",
+      "sha256": "b45267b1536d148f4f0b46bda491d52caa0bed05eab7570b211339b10f4e4d4a",
+      "bytes": 55213
+    },
+    {
+      "file": "cluster_raw_embedding_agreement.pdf",
+      "sha256": "864f51fcd7d6da08971ea168a6067d6cbff0c87d33a1eb1a825ca7390a819d88",
+      "bytes": 73882
+    },
+    {
+      "file": "cluster_raw_embedding_agreement.png",
+      "sha256": "53103da1771bf4495156bf8e32d14c0816573da67fe3d32d32cf3564d0df8b7b",
+      "bytes": 180848
+    },
+    {
+      "file": "cluster_raw_geographic_comparison.pdf",
+      "sha256": "41bbb0dbcf8648ecb0876b84aa3cb5b6e398cb0b6836f8562968bdd91049afc6",
+      "bytes": 143250
+    },
+    {
+      "file": "cluster_raw_geographic_comparison.png",
+      "sha256": "86f6012e1f7ad02008cb0841c11a2f5d5a98b1f1bc1faee8b80aec278428a398",
+      "bytes": 788277
+    },
+    {
+      "file": "cluster_raw_on_common_MDS33.pdf",
+      "sha256": "a7a54dd8566f6732afc0d0f048d8c21bdb4b42452c28b6280368b8c4a461ec56",
+      "bytes": 91713
+    },
+    {
+      "file": "cluster_raw_on_common_MDS33.png",
+      "sha256": "09d21ce6c623776857c9b988be5e5ab8f84006a41b141387c4f0764db4b2b23e",
+      "bytes": 279418
+    },
+    {
+      "file": "cluster_sizes_and_noise.pdf",
+      "sha256": "3c35a73939e6e5341545d9c7bf11e5b9733c7ab121f6f5144bf77742ee4ff008",
+      "bytes": 58040
+    },
+    {
+      "file": "cluster_sizes_and_noise.png",
+      "sha256": "a597daba9cc7fe5ef16aad80a438a71ff71b5e0c933be7e7853ef7e38ffd0a4c",
+      "bytes": 113440
+    },
+    {
+      "file": "cluster_special_region_sensitivity.pdf",
+      "sha256": "49584a7f9127cac4fd586cd4be471417237c048dc93b8dd70f57bb605feb4376",
+      "bytes": 68507
+    },
+    {
+      "file": "cluster_special_region_sensitivity.png",
+      "sha256": "9de6ae2eb87e2d4a784570ee5830d1628545e64d1f6178662e18b944bfc4a093",
+      "bytes": 147426
+    }
+  ]
+}

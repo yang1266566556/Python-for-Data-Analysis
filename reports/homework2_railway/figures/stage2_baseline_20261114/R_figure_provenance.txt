@@ -1,0 +1,6 @@
+R version 4.6.0 (2026-04-24 ucrt)
+ggplot2 4.0.3
+patchwork 1.3.2
+Used r-academic-plots helper; private book sources unavailable. All figures titled per user request.
+No new model fitting: authenticated user coordinates only. Per-panel isotropic display normalization, original CSV unchanged.
+Labels placed with deterministic R function; no extra package installed.

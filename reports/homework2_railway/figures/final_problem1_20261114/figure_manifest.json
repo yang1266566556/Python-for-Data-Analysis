@@ -1,0 +1,61 @@
+{
+  "visual_qa_passed": true,
+  "verified_on": "2026-11-14",
+  "font": "Microsoft YaHei",
+  "source_job": "user_stage1n_special_20261114_140146_715895",
+  "r_skill": "r-academic-plots",
+  "private_book_examples_available": false,
+  "reused_skill_helper": true,
+  "selected_heatmap_palette": "bluegreen",
+  "checked": "Chinese glyphs, titles, labels, captions, non-clipping, structural cells and diagnostic values.",
+  "assets": [
+    {
+      "file": "fig1_raw_directed34_final.pdf",
+      "sha256": "cb3101e98f9c65f53caebe97e2dd260e4ff6bd4b1d17741928a576c62d47e370"
+    },
+    {
+      "file": "fig1_raw_directed34_final.png",
+      "sha256": "4711585f058a3d1d8c2520a78908fc7ec81c0d918f880d0e6450f94f6e154987"
+    },
+    {
+      "file": "fig2_algorithm34_main.pdf",
+      "sha256": "ec5ce341bbed1aef5a3f8e97b54bc92896b1c244c59b300ed1de80bc668151f7"
+    },
+    {
+      "file": "fig2_algorithm34_main.png",
+      "sha256": "bebf2a397eb25b6f6e6b3ce0472b92626fbd5358e2f68fa31ca92386dc4c2391"
+    },
+    {
+      "file": "fig3_finite_time_distribution.pdf",
+      "sha256": "2cb91ef8c08614c971555e5de98c3a9eeff5f2fedaa1fb738db896a30ad587e6"
+    },
+    {
+      "file": "fig3_finite_time_distribution.png",
+      "sha256": "a9ef3c809c42089a23b989524839cdbf0d62a227d213ede7d3aa5b3c6bcf62a0"
+    },
+    {
+      "file": "fig4_penalty_weight_sensitivity.pdf",
+      "sha256": "d9b2a32225ecd700deeac5df5ac10f548e4687660f06c7dd0f9b37d511f947b9"
+    },
+    {
+      "file": "fig4_penalty_weight_sensitivity.png",
+      "sha256": "780a74e43f0d275b3c50d5ad74ca065c3f2b8609db7359cfe3d088fdd9aab352"
+    },
+    {
+      "file": "palette_candidate_cassatt.pdf",
+      "sha256": "3aa59fe2a9573cd6a59c4218383b232a4515111a8f70a0ab991dce9c9feb0fc4"
+    },
+    {
+      "file": "palette_candidate_cassatt.png",
+      "sha256": "74fb91a7cb12f06d9d404fbbcc161eaa4fd317a866a791b26d42b6f3e0a3e101"
+    },
+    {
+      "file": "palette_candidate_hiroshige.pdf",
+      "sha256": "52c82f11bdff6bdc9dc2f3cab0a92cec51980c9054596048654961d03a865740"
+    },
+    {
+      "file": "palette_candidate_hiroshige.png",
+      "sha256": "2b9f740cfa10484b250df4266f7a1f9c0afb4a592df6253b39531d9858b741e0"
+    }
+  ]
+}

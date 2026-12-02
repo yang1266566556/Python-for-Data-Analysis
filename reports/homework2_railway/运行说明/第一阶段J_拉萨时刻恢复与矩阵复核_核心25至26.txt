@@ -1,0 +1,86 @@
+# 问题1：用已核验的官方日期和历时恢复时刻边，再验收矩阵
+# 适用内核：Python for Data Analysis (pda312)，D:\anaconda\envs\pda312\python.exe。
+# 依赖：标准库、numpy、pandas，沿用已有环境，不安装任何依赖。
+# 顺序：核心代码25 → 核心代码26，分别粘贴到两个Python单元格。
+# 本批完全离线，网络请求数为0；不再运行24，不续采119组，不重复前三趟查询。
+# 24已取得明确的累计历时和到达日，两个官方表钟点相符，故不再依靠推测跨日。
+#
+# 口径：原始26964条查询记录继续保留，另增加从3趟官方全程时刻表推导的64条区间边。
+# 64条区间边不是64趟新列车，也不是64条新票务查询记录；来源类型单独标明。
+# 起始日只用真实查询的2026-11-18始发，不复制到其他始发日，不假定每天相同运行。
+# 到达日期来自官方累计历时和到达日；中间站发车日期还要与官方停站分钟数和钟点一致。
+# 同车继续乘坐按内部train_no和origin_service_date判断，不因Z166/Z163等显示车次变化而误加换乘等待。
+# 时间仍是已采集时刻表和既定假设内的最小候选，不是全国完整时刻表的全局最短或出票保证。
+# 原34节点继续保留。32节点子表不替代34节点主方案，也不将缺失方向变成物理不可达。
+# 预计60分钟换乘情景987/992，剩5方向；后续先看这次实际验收，不自动扩大采集。
+# R绘图仍由助手使用指定skill完成；本批不降维、不聚类、不生成DOCX。
+# 报告正文将简写数据采集与质控，不逐次堆叠补采和报错过程。
+
+
+# %% 问题1—核心代码25：恢复官方日期时刻并重算城市间候选行程【必须运行并截图】
+# 功能：回放24的原始响应，核验站码和停站分钟，生成有完整来源的区间边并重算4种情景。
+# 输入：原26964条来源记录；user_stage1i_dated_20261113_161818_255920；22的官方停站分钟数。
+# 完整实现：scripts/stage1j_restore.py，沿用stage1d_routes.py的实际站码时间图。
+# 预计输出：新增64条推导区间边，合并27028条来源/区间记录，时刻和站码身份冲突0。
+#           draft83_60为986/992；observed_group_30/60为987/992；observed_group_90为985/992。
+# 运行时间：通常约15—60秒，取决于电脑；纯离线，不应出现联网采集进度。
+# 应截图：本段代码＋全部打印值＋4种情景的覆盖对比表。
+# 保存：data/processed/user_stage1j_restored_*/restored_schedule_segments.csv、restored_segment_provenance.csv、
+#       dated_station_events.csv、combined_records_with_sources.csv、coverage_before_after.csv、
+#       route_pairs.csv、route_legs_with_sources.csv、restoration_summary.json等，不覆盖旧版本。
+import sys, importlib
+from pathlib import Path
+import numpy as np
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage1j_restore
+importlib.reload(stage1j_restore)
+restoration = stage1j_restore.run(actor="user")
+RESTORED_OUT = Path(restoration["output_dir"])
+for key in ["original_source_records", "restored_schedule_segments", "combined_source_records", "source_conflicts",
+            "lhasa_outbound_finite", "raw34_missing", "new_network_requests", "synthetic_service_dates_added"]:
+    print(f"{key}: {restoration[key]}")
+display(pd.read_csv(RESTORED_OUT / "coverage_before_after.csv", encoding="utf-8-sig"))
+print("恢复结果目录：", RESTORED_OUT)
+
+
+# %% 问题1—核心代码26：验收恢复后的日期、历时、行程与剩余缺失【必须运行并截图】
+# 功能：检查34节点行列顺序和对角线；查看三车次拉萨→西宁及拉萨→北京行程，明确5个剩余方向。
+# 输入：25保存的34节点原始有向矩阵、来源区间边、拉萨行程与逐段来源。
+# 预计输出：34×34；未定135；3趟拉萨→西宁区间到达为11月19日，历时1283/1277/1296分钟。
+#           拉萨→北京候选2453分钟（40小时53分），11月18日15:50到11月20日08:43；不加终点换乘门槛。
+#           缺失5方向：拉萨→沈阳、杭州、南昌、海口、重庆，仍为资料缺失/窗口内未找到，不是不可达。
+# 应截图：本段代码＋3车次跨日表＋拉萨→北京汇总和逐段表＋5个缺失方向表＋就绪状态。
+# 保存：raw_directed_time_34.csv、raw_status_34.csv、core32_directed_minutes.csv、nodes_34.csv、
+#       core32_nodes.csv、lhasa_outbound_summary.csv、lhasa_outbound_legs.csv、remaining_core_missing.csv。
+# 注意：若32节点仍含缺失，就不生成可直接用的32节点对称矩阵，不提前进入降维。
+raw34_j = pd.read_csv(RESTORED_OUT / "raw_directed_time_34.csv", index_col=0, encoding="utf-8-sig")
+assert raw34_j.shape == (34, 34) and list(raw34_j.index) == list(raw34_j.columns)
+assert np.allclose(np.diag(raw34_j.to_numpy(dtype=float)), 0)
+segments_j = pd.read_csv(RESTORED_OUT / "restored_schedule_segments.csv", encoding="utf-8-sig")
+elapsed_j = (pd.to_datetime(segments_j["arrival_at"]) - pd.to_datetime(segments_j["departure_at"])).dt.total_seconds()/60
+assert np.array_equal(elapsed_j.to_numpy(), segments_j["duration_min"].to_numpy())
+assert segments_j["origin_service_date"].eq("2026-11-18").all()
+display(segments_j.loc[segments_j["from_code"].eq("LSO") & segments_j["to_code"].eq("XNO"),
+                       ["train_code", "origin_service_date", "departure_at", "arrival_at", "duration_min", "measurement_kind"]])
+lhasa_j = pd.read_csv(RESTORED_OUT / "lhasa_outbound_summary.csv", encoding="utf-8-sig")
+display(lhasa_j.loc[lhasa_j["to_node"].eq("N01"),
+                    ["from_city", "to_city", "time_min", "running_min", "wait_min", "transfers", "first_departure", "final_arrival"]])
+legs_j = pd.read_csv(RESTORED_OUT / "lhasa_outbound_legs.csv", encoding="utf-8-sig")
+display(legs_j.loc[legs_j["to_node"].eq("N01"),
+                   ["train_code", "from_name", "to_name", "departure_at", "arrival_at", "duration_min", "wait_before_min"]])
+display(pd.read_csv(RESTORED_OUT / "remaining_core_missing.csv", encoding="utf-8-sig")[["from_city", "to_city", "status"]])
+print("34节点形状：", raw34_j.shape, "；未定单元格：", int(raw34_j.isna().sum().sum()))
+print("32节点数据完整：", restoration["core32_complete"], "；34节点算法输入就绪：", restoration["full34_algorithm_ready"])
+print("惩罚值已使用：", restoration["penalties_applied"], "；统计填补已使用：", restoration["statistical_imputation_applied"])
+print("本批网络请求：", restoration["new_network_requests"], "；时刻表结果不代表已核验余票和实际运行保证。")
+
+
+# 请回传25、26的代码和实际输出截图，原始响应及CSV继续保留。
+# 32节点尚有5个方向未找到，澳门接驳、台北惩罚分支也未完成，不能把本步说成完整34节点矩阵完成。
+# 恢复拉萨是依据已查询的真实日期、累计历时、到达日及停站分钟，不是均值填补，也不是对称抄反向。
+# 港澳台及剩余资料的处理后续集中核对，不以惩罚值掩盖普通缺失；暂不开始DOCX。

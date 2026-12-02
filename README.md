@@ -13,6 +13,7 @@
 - **不平衡分类** - 类别不平衡问题的处理方法
 - **铁路网络分析** - 日期约束行程、时间矩阵、降维与聚类
 - **数据可视化** - 使用 Matplotlib/Seaborn 进行图表绘制
+- **课程报告** - 两次作业的报告成品、构建脚本与核验记录（`reports/`）
 
 ## 文档
 
@@ -68,6 +69,20 @@
 │   │   ├── q8_gamma_curves.py
 │   │   └── *.R            # R 语言绘图脚本
 │   └── ...
+├── reports/                 # 课程报告成品与构建流水线（入口 reports/README.md）
+│   ├── README.md            #   报告索引、迁移记录、构建依赖
+│   ├── homework1_imbalanced_classification/
+│   │   ├── README.md        #   交付物清单、复现步骤、已知限制
+│   │   ├── *.docx / *.pdf   #   报告成品、作业要求、封面
+│   │   └── build/           #   build_report.py 及 QA/渲染脚本、清单与核验记录
+│   └── homework2_railway/
+│       ├── README.md
+│       ├── *.docx / *.pdf   #   报告成品、作业要求
+│       ├── figures/         #   5 组最终分析图（R 生成）
+│       ├── build_manifests/ #   构建与核验清单
+│       └── 运行说明/        #   24 篇分阶段运行说明
+├── archive/                 # 一次性工程产物留档
+│   └── 2026-11-13_homework_cleanup/
 └── selflove-work/           # 图像处理工作目录
     └── photo-8f431107/
         └── analyze.py      # 图像分析与色卡匹配
@@ -132,12 +147,23 @@ D:\anaconda\condabin\conda.bat run -n pda312 jupyter notebook --notebook-dir "D:
 
 ### 作业练习
 
-| 作业 | Notebook入口 | 专题说明 |
-|---|---|---|
-| 第一次：有监督不平衡分类 | `homework1`、`2`、`3`、`4`、`5`、`7`、`8` | [不平衡分类作业](notebooks/imbalanced_classification/README.md) |
-| 第二次：铁路网络降维与聚类 | `hw02_01` 至 `hw02_08` | [铁路分析作业](notebooks/railway_analysis/README.md) |
+| 作业 | Notebook入口 | 专题说明 | 报告 |
+|---|---|---|---|
+| 第一次：有监督不平衡分类 | `homework1`、`2`、`3`、`4`、`5`、`7`、`8` | [不平衡分类作业](notebooks/imbalanced_classification/README.md) | [reports/homework1](reports/homework1_imbalanced_classification/README.md) |
+| 第二次：铁路网络降维与聚类 | `hw02_01` 至 `hw02_08` | [铁路分析作业](notebooks/railway_analysis/README.md) | [reports/homework2](reports/homework2_railway/README.md) |
 
 两组作业均采用“Notebook阅读入口＋专题目录”的组织方式；具体环境、固定数据批次及运行限制以各专题说明为准。
+
+### 课程报告
+
+`reports/` 存放报告**成品**（DOCX/PDF）、构建脚本、最终图表与核验记录，入口见 [reports/README.md](reports/README.md)。报告不复制实验数据，构建时直接引用 `notebooks/` 下的固定实验批次：
+
+| 报告 | 规模 | 构建脚本 |
+|---|---|---|
+| 第一次作业：有监督不平衡分类问题求解 | 68 页 / 37 截图 / 14 图 / 19 表 | `reports/homework1_imbalanced_classification/build/build_report.py` |
+| 第二次作业：流形学习与空间聚类 | 5 组最终图 / 24 篇运行说明 | 图表由 `notebooks/railway_analysis/scripts/*.R` 生成 |
+
+`archive/` 存放一次性工程产物（如 [2026-11-13 作业入口整理](archive/2026-11-13_homework_cleanup/README.md)），仅供追溯，不参与运行。
 
 ### 不平衡分类专题
 

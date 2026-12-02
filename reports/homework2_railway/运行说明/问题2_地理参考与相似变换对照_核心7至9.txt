@@ -1,0 +1,117 @@
+# 问题2：真实城市位置参考、地理对齐及时间—地理关系
+# 适用：pda312，D:\anaconda\envs\pda312\python.exe。
+# 运行顺序：核心7 → 核心8 → 核心9；每段均自带完整导入。
+# 本批完全离线，沿用numpy/pandas/scipy，不安装新包，不重新采集列车数据，不运行R。
+# 前面的82个参数配置、24组种子配对和36组特殊地区对照已经由助手从本地逐项复核通过。
+# 核心5的长进度无需补截；保留实际脚本、完整坐标/参数/指标文件及已回传核心6汇总作为运行证据。
+#
+# 地理参考来源：Natural Earth 1:10m Populated Places simple，作者维护的公开仓库。
+# 已保存原始GeoJSON、来源URL、访问时间、文件哈希和固定提交版本，当前无需联网下载。
+# 数据提交日期为2022-05-13；用于稳定的城市参考位置，不把它称为2026年实测城市/车站位置。
+# 原始坐标为OGC:CRS84，即WGS84经度、纬度顺序；统一使用GeoJSON geometry坐标。
+# 官网：https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/
+# 许可：https://www.naturalearthdata.com/about/terms-of-use/ （public domain）
+#
+# 必须区分：这里的点是城市地理参考点，不是铁路车站或口岸的测量坐标。
+# 澳门运营终点仍为关闸澳门侧，铁路门户仍为珠海站；城市参考点只用于地理位置对照。
+# 不因这套参考点而新增“市中心到站点”的假设时间，不改变任何铁路时间矩阵。
+# 原34节点文件保持原样，带地理字段的完整节点表另存。
+#
+# 地理距离：haversine球面大圆距离，R=6371.0088公里；不直接对经纬度做欧氏距离。
+# 显示/对齐投影：球面方位等距投影，中心105°E、35°N，单位公里；不需要pyproj。
+# 投影只保持到中心的距离，不保持所有城市对距离；城市对定量比较仍使用球面大圆距离。
+#
+# 对齐对象：8个固定代表模型，来自已实际运行的82配置，seed42。
+# 包括度量MDS、非度量MDS、t-SNE、UMAP，在完整34节点及单独33节点输入上分别取代表参数。
+# 不按“最像地理位置”选参数，也不为地理对齐重新训练降维。
+# 完整34节点各做“拟合所有34点”和“只用连通33点拟合”两种对齐，33节点对照各做一次，共12次。
+# 相似变换允许平移、旋转、反射和统一尺度；不会对每个城市单独挪点来贴合地图。
+# 对齐残差（公里标度）是投影形状差异，不是旅行时间误差、轨道长度或城市位置测量误差。
+#
+# 本批不生成Python图片。回传输出后，助手使用R制作真实城市位置图与地理对齐图。
+# 通过后仍需结合路径及外部资料解释，随后进入问题3聚类；尚不开始DOCX。
+
+
+# %% 问题2—核心代码7：核验34个城市参考点并建立地理距离【必须运行并截图】
+# 功能：核验来源字节/版本及34个唯一地理点，保存完整节点表、球面距离矩阵和投影经纬网。
+# 输入：已归档Natural Earth GeoJSON、config/geographic_node_match_34.csv、核心1冻结节点。
+# 输出：data/analysis/user_stage2_geographic_reference_*/nodes_34_geographic_reference.csv、
+#       geographic_distance_km_34.csv、projected_graticule.csv、reference_manifest.json等。
+# 通常数秒。应截图：本段代码、来源/坐标口径、5个示例节点及末尾状态；无需截满34行。
+import sys, importlib
+from pathlib import Path
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage2_geography
+importlib.reload(stage2_geography)
+reference = stage2_geography.prepare_reference(actor="user")
+REFERENCE_OUT = Path(reference["output_dir"])
+print("城市参考点数：", reference["node_count"], "；坐标系：", reference["geography_crs"])
+print("来源提交日期：", reference["source"]["source_commit_date"], "；固定版本：", reference["source"]["git_commit"])
+print("距离方法：", reference["pairwise_method"])
+print("投影口径：", reference["projection"])
+geo_nodes = pd.read_csv(REFERENCE_OUT / "nodes_34_geographic_reference.csv", encoding="utf-8-sig")
+display(geo_nodes.loc[geo_nodes["node_id"].isin(["N01", "N26", "N32", "N33", "N34"]),
+                    ["node_id", "representative_city", "longitude", "latitude", "aeqd_x_km", "aeqd_y_km"]])
+print("是否车站测量坐标：", reference["station_coordinates"], "；是否改动铁路时间矩阵：", reference["rail_time_matrix_changed"])
+print("地理参考保存目录：", REFERENCE_OUT)
+
+
+# %% 问题2—核心代码8：将固定代表嵌入与真实地理参考对齐【必须运行并截图】
+# 功能：读取已保存的8个代表模型，完成12组相似变换，并建立528个连通城市对的时间—地理表。
+# 输入：核心7地理参考及82配置中的实际坐标；不重新拟合MDS/t-SNE/UMAP。通常数秒至十几秒。
+# 输出：data/analysis/user_stage2_geographic_analysis_*/geographic_alignment_quality.csv、aligned_coordinates.csv、
+#       alignment_transforms.json、time_geographic_city_pairs.csv、candidate_city_pair_examples.csv、geographic_summary.json。
+# 应截图：本段代码和12次对齐、528城市对、相关系数及保存位置等汇总。
+# 城市对时间使用对称分钟矩阵；台北算法惩罚不纳入实际时间—地理相关分析。
+# 主表33节点含澳门接驳假设，另给去澳门的32节点相关系数对照。
+import sys, importlib
+from pathlib import Path
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage2_geography
+importlib.reload(stage2_geography)
+geography = stage2_geography.analyze(actor="user")
+for key in ["alignment_count", "representative_models", "source_city_count", "connected33_unique_pairs",
+            "time_geography_spearman_33", "time_geography_spearman_32", "candidate_examples", "geographic_alignment_computed", "output_dir"]:
+    print(f"{key}: {geography[key]}")
+print("数值对齐已完成，继续核心9复核；经济原因和建设建议尚不能由这些分数直接得出。")
+
+
+# %% 问题2—核心代码9：复核地理对齐并展示候选城市对【必须运行并截图】
+# 功能：核验来源、坐标、变换与全部地理指标；展示12行质量表和少量候选城市对。
+# 输入：核心7、8已保存文件。通常数秒；不训练新模型。
+# 输出：同一分析目录内geographic_verification.json；R制图所需数据均已保存。
+# 应截图：本段代码、12行质量表、10个城市对示例和末尾核验状态。
+# geo_distance_spearman：二维距离与真实球面距离的秩相关，不是铁路时间保持指标，也不是算法优劣的唯一标准。
+# fit_scope=all34：按全部34点拟合和评分；network33：在34节点结果中只用连通33点拟合和评分；all33：单独33节点结果。
+# projected_procrustes_disparity越小表示对齐后形状越接近；projected_rms_residual_km是投影残差，不是旅行误差。
+# 候选对至少相隔200公里，避免近邻城市对的参考点误差主导解释。
+# time_minus_geographic_rank为时间成本秩分位减地理距离秩分位；正值相对时间成本偏高，负值相对偏低。
+# 这是相对描述，并不直接证明因果“压缩/落后”；例子需要后续路径证据、时刻条件和外部资料支持。
+# time_distance_ratio_min_per_km不等于列车速度，包含换乘等待及可能的澳门接驳；本段不按它断言运行速度。
+import sys, importlib
+from pathlib import Path
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage2_geography
+importlib.reload(stage2_geography)
+verified = stage2_geography.verify_results()
+GEOGRAPHY_OUT = Path(verified["output_dir"])
+alignment = pd.read_csv(GEOGRAPHY_OUT / "geographic_alignment_quality.csv", encoding="utf-8-sig")
+examples = pd.read_csv(GEOGRAPHY_OUT / "candidate_city_pair_examples.csv", encoding="utf-8-sig")
+with pd.option_context("display.max_columns", None, "display.width", 200, "display.precision", 5):
+    display(alignment[["dataset_id", "model", "fit_scope", "fitting_nodes", "projected_procrustes_disparity", "projected_rms_residual_km", "geo_distance_spearman"]])
+    display(examples.groupby("example_group", sort=False).head(5)[["example_group", "city_a", "city_b", "geographic_great_circle_km", "symmetric_time_min", "time_minus_geographic_rank"]])
+print("地理对齐核验：", verified)
+print("回传核心7、8、9的代码和关键输出；助手核对后制作R地理对照图，并继续问题3。")

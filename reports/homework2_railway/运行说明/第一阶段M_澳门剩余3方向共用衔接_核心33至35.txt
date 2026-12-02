@@ -1,0 +1,120 @@
+# 问题1：澳门剩余3方向的2组共用铁路衔接及完整矩阵验收
+# 适用内核：Python for Data Analysis (pda312)，D:\anaconda\envs\pda312\python.exe。
+# 依赖：标准库、numpy、pandas、requests，沿用已有环境，不安装新包。
+# 顺序：核心33 → 核心34 → 核心35，各粘贴到一个Python单元格。
+# 33和35离线；34只查询2组，另读取官方页面/字典/字段脚本共3次，无自动重试。
+# 30—32已正常完成，无需重跑；旧源文件、L输出和代码快照均保留。
+#
+# 本次已确认：新增707条真实查询记录，0未知时刻、0未解析站码；33节点已覆盖1053/1056。
+# 剩余海口/拉萨/乌鲁木齐→澳门，原因是已采日期的时刻缺口，不是铁路物理不可达。
+# 三城均有真实时刻可到北京西、郑州站，因此只需查2组共享候选：
+#   F01 2026-11-20 北京西→广州南
+#   F02 2026-11-20 郑州→广州南
+# 新记录必须与真实到站车站/日期衔接，再接已有广州南→珠海及澳门接驳。
+# 不允许把北京西与北京南、郑州与郑州东、广州白云与广州南免费合并。
+# 11月18日同站车次只用于选查询站点，不复制为11月20日的真实班次。
+# 查询结果决定是否补齐，不能先宣布完整，也不能用台北惩罚填这3个普通缺失。
+#
+# 澳门方案不变：澳门关闸侧是N33端点，珠海站是独立国铁接入站，铁路+步行/通关。
+# 接驳30/60/90分钟为研究假设（主60），口岸06:00至次日01:00；夜间关闭等待单独计时。
+# 台北方案不变：66格结构不可达掩码，P=alpha×4555分钟，alpha=2/5/10。
+# 惩罚值不是旅行时间，原始矩阵/状态与算法副本分别保留；33节点剔台北对照同时保留。
+#
+# 代码继续遵守：11月18日首程、总历时至多96小时、最晚到达早于11月23日00:00。
+# 来源采集截止仍为北京时间2026-11-13 21:28:30.987887；不静默延长或改日期。
+# 时间是已采集时刻表与明确假设内的最小候选。资料覆盖可能造成绕行或较长等待，不能称为全国全局最短。
+# 地理解释时须考虑该覆盖限制，不能把这类候选的较长时间直接当成实际交通服务落后。
+# 本批不运行降维/聚类，不生成DOCX；R绘图仍由助手使用指定skill完成。
+# 报告不写补采、断网和排障经过，只呈现最终数据、来源口径与必要质量结果。
+
+
+# %% 问题1—核心代码33：核验L结果并展示共用衔接的真实到站依据【必须运行并截图】
+# 功能：回放L的707条原始响应和合并CSV，确认只剩3方向，列出三城到2个实际枢纽的6条依据。
+# 输入：user_stage1l_special_20261113_174957_808129、user_stage1l_access_20261113_174829_916787及上游已核验来源。
+# 完整实现：scripts/stage1m_final_links.py中的verified_l、plan_with_evidence、preview。
+# 预计输出：2组查询、3个受影响方向、6条真实到站依据。到站依据不是新查询结果。
+# 时间：通常数秒至十几秒，离线；不重算或重发以前5组。
+# 应截图：本段代码＋2组计划表＋6条到站依据表。
+# 保存：data/processed/user_stage1m_plan_*/two_query_plan.csv、actual_hub_arrivals.csv、hub_arrival_legs.csv、protocol.json。
+import sys, importlib
+from pathlib import Path
+import numpy as np
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage1m_final_links, stage1m_matrix
+importlib.reload(stage1m_final_links)
+importlib.reload(stage1m_matrix)
+final_link_plan = stage1m_final_links.preview(actor="user")
+LINK_PLAN_OUT = Path(final_link_plan["output_dir"])
+display(pd.read_csv(LINK_PLAN_OUT / "two_query_plan.csv", encoding="utf-8-sig")[["query_id", "date", "from_station", "to_station"]])
+display(pd.read_csv(LINK_PLAN_OUT / "actual_hub_arrivals.csv", encoding="utf-8-sig")
+        [["query_id", "origin_city", "actual_hub_station", "arrival_at", "first_departure_at", "query_date"]])
+print("查询数/受影响方向数：", final_link_plan["query_count"], final_link_plan["affected_directions"])
+print("来源依据目录：", LINK_PLAN_OUT)
+
+
+# %% 问题1—核心代码34：查询2组共用的真实日期铁路时刻【必须运行并截图】
+# 功能：仅查询11月20日北京西、郑州到广州南，保存原始响应、参数、哈希和解析检查点。
+# 输入：33核验的2组计划、现场12306官方元数据；仍使用固定parser_v2、3秒间隔和30/45秒超时。
+# 完整实现：scripts/stage1m_final_links.py中的collect。
+# 预计输出：2组实际状态和记录数；无法预先规定列车数量。异常停止，不自动重试。
+# 时间：通常十几秒至一分钟；每个请求有独立超时上限。
+# 应截图：本段代码＋2组质量表＋完成/剩余数和阻断提示。
+# 保存：data/raw/user_stage1m_links_*/原始字节、字典、代码快照、checkpoints、source_manifest；
+#       data/processed/同名目录/targeted_train_records.csv、targeted_query_quality.csv、cleaning_issues.csv等。
+final_link_collection = stage1m_final_links.collect(actor="user")
+LINK_OUT = Path(final_link_collection["output_dir"])
+display(pd.read_csv(LINK_OUT / "targeted_query_quality.csv", encoding="utf-8-sig")
+        [["query_id", "date", "from_station", "to_station", "status", "valid_count", "unavailable_count", "unresolved_station_count"]])
+for key in ["completed_queries", "remaining_queries", "train_records", "unavailable_timetable_rows", "unresolved_station_rows", "blocking_error"]:
+    print(f"{key}: {final_link_collection[key]}")
+print("2组查询目录：", LINK_OUT)
+
+
+# %% 问题1—核心代码35：重算33节点、生成并验收34节点惩罚矩阵【必须运行并截图】
+# 功能：保持L阶段已核验的计时、口岸和惩罚规则，加入2组真实来源后重算；不存在全局猴子补丁。
+# 输入：34的原始响应、L阶段28242条来源/区间、接驳30/60/90和台北alpha=2/5/10。
+# 完整实现：scripts/stage1m_matrix.py，规则与stage1l_matrix.py一致，输入和输出版本独立。
+# 预计输出：3接驳情景的覆盖、9组34节点矩阵状态，以及3个目标方向的具体运行/等待/接驳时间。
+#           是否达到1056/1056和full34_algorithm_ready=True，必须由真实查询及行程检查决定。
+# 时间：通常数十秒至一两分钟，离线；2组未完整返回或有阻断时不合并。
+# 应截图：本段代码＋覆盖表＋9组矩阵目录表＋3方向汇总和逐段来源表＋全部就绪检查值。
+# 保存：data/processed/user_stage1m_special_*/special_region_matrix_summary.json、special_region_coverage.csv、
+#       matrix_input_catalog.csv、raw34_access_*.csv、status34_access_*.csv、directed33/symmetric33_access_*.csv、
+#       有条件生成的algorithm34_directed/symmetric_access_*_alpha_*.csv、macao_route_scenarios.csv、逐段来源等。
+# full34_algorithm_ready仅表示主接驳情景可供算法输入，不表示降维/聚类或整个作业已经完成。
+if final_link_collection["remaining_queries"] or final_link_collection["blocking_error"]:
+    print("2组衔接尚未完整返回或有阻断，请先回传34输出；未构建完整34节点矩阵。")
+else:
+    final_special = stage1m_matrix.run(actor="user")
+    FINAL_SPECIAL_OUT = Path(final_special["output_dir"])
+    display(pd.read_csv(FINAL_SPECIAL_OUT / "special_region_coverage.csv", encoding="utf-8-sig"))
+    input_catalog = pd.read_csv(FINAL_SPECIAL_OUT / "matrix_input_catalog.csv", encoding="utf-8-sig")
+    display(input_catalog[["matrix_id", "penalty_min", "algorithm_ready", "ordinary_missing_cells", "penalty_cells", "penalty_share_of_pairwise_sum"]])
+    routes_final = pd.read_csv(FINAL_SPECIAL_OUT / "macao_route_scenarios.csv", encoding="utf-8-sig")
+    target_routes = routes_final.loc[routes_final["access_assumption_min"].eq(60) & routes_final["from_city"].isin(["海口", "拉萨", "乌鲁木齐"]) & routes_final["to_node"].eq("N33")]
+    display(target_routes[["from_city", "to_city", "time_min", "rail_running_min", "rail_wait_min", "access_min", "port_closed_wait_min", "first_departure_at", "final_arrival_at"]])
+    legs_final = pd.read_csv(FINAL_SPECIAL_OUT / "macao_rail_legs_with_sources.csv", encoding="utf-8-sig")
+    display(legs_final.loc[legs_final["scenario"].eq("access_60_rail_transfer_60") & legs_final["from_node"].isin(["N21", "N26", "N31"]) & legs_final["to_node"].eq("N33"),
+                           ["from_node", "train_code", "from_name", "to_name", "departure_at", "arrival_at", "wait_before_min"]])
+    for key in ["source_conflicts", "full34_algorithm_ready", "generated_full34_matrices", "structural_taipei_cells", "ordinary_missing_never_penalized", "port_hours_checked"]:
+        print(f"{key}: {final_special[key]}")
+    if final_special["full34_algorithm_ready"]:
+        main_row = input_catalog.loc[input_catalog["access_assumption_min"].eq(60) & input_catalog["penalty_alpha"].eq(5)].iloc[0]
+        main34 = pd.read_csv(FINAL_SPECIAL_OUT / main_row["symmetric_csv"], index_col=0, encoding="utf-8-sig")
+        assert main34.shape == (34, 34) and list(main34.index) == list(main34.columns)
+        assert np.isfinite(main34.to_numpy()).all() and np.allclose(main34.to_numpy(), main34.to_numpy().T)
+        assert np.allclose(np.diag(main34.to_numpy()), 0)
+        print("34节点主情景检查：有限、对称、行列一致、零对角线均通过。")
+    else:
+        display(pd.read_csv(FINAL_SPECIAL_OUT / "ordinary_missing_pairs.csv", encoding="utf-8-sig")[["from_city", "to_city", "access_assumption_min", "status"]])
+    print("完整矩阵验收目录：", FINAL_SPECIAL_OUT)
+    print("澳门接驳是假设，台北惩罚不是实际时长；未开始降维、聚类或DOCX。")
+
+
+# 请回传33→34→35的代码和实际输出；若34暂停先回传，不删除阻断标记反复请求。
+# 报告只呈最终数据及必要来源/口径/质量结果，不呈补采或网络排障过程。

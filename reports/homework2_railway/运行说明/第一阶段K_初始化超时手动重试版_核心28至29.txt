@@ -1,0 +1,93 @@
+# 问题1：原6组计划的初始化超时后手动重试，不增加新查询方向
+# 适用内核：Python for Data Analysis (pda312)，D:\anaconda\envs\pda312\python.exe。
+# 顺序：运行本TXT的28重试版 → 29重试版；不必重跑27，也不运行旧TXT的28/29。
+# 依赖仍为标准库、numpy、pandas、requests，不安装或修改环境。
+#
+# 这次实际情况：原user_stage1k_20261113_164250_874496在读取官方首页时ReadTimeout。
+# 没有收到HTTP状态码，0个列车查询检查点，因此6组列车请求都未发出，29正确没有合并。
+# 无法仅凭超时判断是本地网络、链路还是服务端暂时响应慢，不能称为铁路数据错误或确定封禁。
+#
+# 本版只作一次明确的手动再尝试：连接上限30秒、读取上限45秒，仍无自动HTTP重试。
+# 请求范围、日期、解析器、TLS证书验证、3秒间隔均沿用既定方案，不绕过验证码或访问限制。
+# 原失败目录、blocked.json、旧marker和旧代码全部保留；新分支使用独立目录和独立marker。
+# 同一分支再次运行会复用已完成检查点；若再次异常暂停，不会自动删除状态或反复请求。
+# 若正常按停止按钮中断，已完成的检查点可在同一分支复用。
+# 原快照截止北京时间2026-11-13 21:28:30.987887不变；不通过改日期或时间戳延长采集。
+#
+# 此次修复属于辅助排障，不需要把失败/恢复过程逐次加入报告正文。
+# 核心28、29的科学功能与原版相同：真实采集及来源保存、合并和矩阵验收。
+# R图仍由助手使用指定skill绘制，暂不启动降维、聚类或DOCX构建。
+
+
+# %% 问题1—核心代码28：初始化超时后，原6组查询的手动重试版【运行并保留实际输出】
+# 功能：先离线确认原失败仅发生在初始化且0个列车检查点，再在独立分支尝试同6组请求。
+# 输入：原失败记录、27核验的6组计划及J数据版本；不会修改或清空原失败目录。
+# 完整实现：scripts/stage1k_manual_retry.py中的review_failure、LongerTimeoutClient、collect_once。
+# 预计输出：旧完成数0、超时设置30/45、6组真实返回状态或新的实际错误；不预设列车记录数。
+# 网络正常时通常半分钟至几分钟；超时上限按每个请求分别应用，不是整批总时限。
+# 应保留：本段代码＋6组质量表＋完成/剩余数和blocking_error。
+# 保存：data/raw/user_stage1k_manual_retry_*/原始响应、source_manifest、checkpoints及manual_retry_review.json；
+#       data/processed/同名目录/targeted_query_quality.csv、targeted_train_records.csv等。
+# 如再次显示初始化超时/拒绝/字段错误，保留原样输出回传，不删除blocked.json，不反复运行。
+import sys, importlib
+from pathlib import Path
+import numpy as np
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage1k_manual_retry
+importlib.reload(stage1k_manual_retry)
+retry_review = stage1k_manual_retry.review_failure()
+print("原失败为初始化超时：", retry_review["initialization_timeout_verified"])
+print("原分支已完成列车查询：", retry_review["old_completed_train_queries"])
+print("连接/读取超时上限：", retry_review["timeout_connect_seconds"], retry_review["timeout_read_seconds"])
+retry_collection = stage1k_manual_retry.collect_once(actor="user")
+RETRY_OUT = Path(retry_collection["output_dir"])
+display(pd.read_csv(RETRY_OUT / "targeted_query_quality.csv", encoding="utf-8-sig")
+        [["query_id", "date", "from_station", "to_station", "status", "valid_count", "unavailable_count", "unresolved_station_count"]])
+for key in ["completed_queries", "remaining_queries", "train_records", "unavailable_timetable_rows", "unresolved_station_rows", "blocking_error"]:
+    print(f"{key}: {retry_collection[key]}")
+print("手动分支保存目录：", RETRY_OUT)
+
+
+# %% 问题1—核心代码29：手动分支的来源合并与矩阵验收【完成6组后运行并截图】
+# 功能：仅在本分支6组全部返回且没有阻断时合并，逐段核对日期/站码和等待，重算4种情景。
+# 输入：本TXT的28保存的6组原始响应及J数据；明确使用新手动分支，不读取旧失败分支作新数据。
+# 完整实现：stage1k_manual_retry.analyze及stage1k_matrix.evaluate。
+# 预计输出：实际覆盖率和5个方向行程；只有32节点全部有限时才生成对称均值表，34节点继续保留。
+# 运行时间：通常15—60秒，纯离线；未完成时只提示，不合并、不虚报矩阵完整。
+# 应截图：本段代码＋覆盖率表＋5方向汇总/逐段表＋矩阵形状、缺失值和就绪状态。
+# 保存：data/processed/user_stage1k_matrix_*/matrix_acceptance_summary.json、coverage_before_after.csv、
+#       five_residual_routes.csv、five_residual_route_legs.csv、raw_directed_time_34.csv、raw_status_34.csv、
+#       core32_directed_minutes.csv，及有条件生成的core32_symmetric_mean_minutes.csv、core32_matrix_diagnostics.json。
+if retry_collection["remaining_queries"] or retry_collection["blocking_error"]:
+    print("手动分支尚未完成或再次暂停，先回传28输出；本段未合并，也未声称输入完整。")
+else:
+    retry_matrix = stage1k_manual_retry.analyze(actor="user")
+    MATRIX_RETRY_OUT = Path(retry_matrix["output_dir"])
+    display(pd.read_csv(MATRIX_RETRY_OUT / "coverage_before_after.csv", encoding="utf-8-sig"))
+    display(pd.read_csv(MATRIX_RETRY_OUT / "five_residual_routes.csv", encoding="utf-8-sig")
+            [["from_city", "to_city", "time_min", "running_min", "wait_min", "transfers", "first_departure", "final_arrival"]])
+    display(pd.read_csv(MATRIX_RETRY_OUT / "five_residual_route_legs.csv", encoding="utf-8-sig")
+            [["to_node", "train_code", "from_name", "to_name", "departure_at", "arrival_at", "wait_before_min"]])
+    raw_retry = pd.read_csv(MATRIX_RETRY_OUT / "raw_directed_time_34.csv", index_col=0, encoding="utf-8-sig")
+    assert raw_retry.shape == (34, 34) and list(raw_retry.index) == list(raw_retry.columns)
+    assert np.allclose(np.diag(raw_retry.to_numpy(dtype=float)), 0)
+    print("34节点形状：", raw_retry.shape, "；未定单元格：", int(raw_retry.isna().sum().sum()))
+    for key in ["source_conflicts", "threshold_monotonicity_passed", "core32_complete", "core32_algorithm_input_ready", "full34_algorithm_ready", "penalties_applied", "imputation_applied"]:
+        print(f"{key}: {retry_matrix[key]}")
+    if retry_matrix["core32_complete"]:
+        import json
+        d_retry = json.loads((MATRIX_RETRY_OUT / "core32_matrix_diagnostics.json").read_text(encoding="utf-8"))
+        print("32节点输入诊断：", {k:d_retry[k] for k in ["finite", "nonnegative", "zero_diagonal", "symmetric_after_mean", "triangle_inequality_violations_ordered_triples", "gram_negative_eigenvalues"]})
+    else:
+        display(pd.read_csv(MATRIX_RETRY_OUT / "remaining_core_missing.csv", encoding="utf-8-sig")[["from_city", "to_city", "status"]])
+    print("矩阵验收目录：", MATRIX_RETRY_OUT)
+    print("32节点分支不替代34节点主方案；澳门接驳和台北惩罚分支仍需单独处理。")
+
+
+# 这次只运行本TXT两段，无需再运行旧28/29或27。
+# 若重试仍超时，先发实际输出；不为了凑齐矩阵填均值、抄反向、改日期或赋不可达惩罚。

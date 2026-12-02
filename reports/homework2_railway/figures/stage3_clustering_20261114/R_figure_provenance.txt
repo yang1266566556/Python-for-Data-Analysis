@@ -1,0 +1,5 @@
+R version 4.6.0 (2026-04-24 ucrt)
+Plotting verified user198 cluster configurations, no clustering fits in R.
+Display colors only matched within algorithm to raw33 reference by positive-overlap Hungarian assignment; original labels unchanged.
+All figures titled. NA metrics remain unavailable; noise and singleton caveats retained.
+r-academic-plots helper/shared style used; private book originals unavailable; no new R installs.

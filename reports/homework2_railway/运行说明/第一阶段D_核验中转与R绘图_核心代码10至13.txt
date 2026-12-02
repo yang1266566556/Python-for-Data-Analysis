@@ -1,0 +1,120 @@
+# 问题1：995组采集完成后的核验、时刻表路径及R质量图
+# 适用Python内核：Python for Data Analysis (pda312)。
+# 依赖：Python标准库、pandas；本批分析不联网，不重新采集995组数据。
+# 绘图环境：独立R 4.6.0，已安装ggplot2；由Python调用.R脚本，不将R代码当Python执行。
+# 运行顺序：辅助准备 → 核心代码10 → 核心代码11 → 核心代码12 → 核心代码13。
+# 每段分别粘贴到一个Python单元格。核心代码都要截图代码及其紧随输出，辅助准备可不截图。
+# 完整实现脚本位于本项目scripts/，保留脚本与CSV，截图不替代可复现代码。
+# 预计总耗时约半分钟至两分钟。本次不安装包，不修改原始响应，不生成DOCX。
+# 995组采集已完成，无需再运行旧版核心代码8。
+
+
+# %% 辅助准备：加载路径、版本与本批模块【无需单独截图】
+import sys, json, importlib
+from pathlib import Path
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage1_collect, stage1c_parser_v2, stage1d_audit, stage1d_routes, stage1d_plot_driver
+for module in (stage1_collect, stage1c_parser_v2, stage1d_audit, stage1d_routes, stage1d_plot_driver):
+    importlib.reload(module)
+print("解释器：", sys.executable)
+print("本批离线分析数据：2026-11-18，user_stage1c_v2_20261113_132207_325427")
+
+
+# %% 问题1—核心代码10：全部995组原始数据核验【必须运行并截图】
+# 功能：验证原始文件哈希、逐条重放解析、对照22137条CSV和34节点诊断表。
+# 输入：已经保存的995个检查点、原始响应、各自对应的车站字典及导出CSV。
+# 完整实现：scripts/stage1d_audit.py；沿用固定版本解析器，避免旧解析规则混用。
+# 预计输出：995组、22137条有效记录、88条未知时刻、10条站码待核验；以实际输出为准。
+# 应截图：本段代码＋汇总值和查询状态计数。
+# 保存：data/processed/user_stage1d_audit_*/audit_summary.json、
+#       query_quality_verified.csv、observed_station_inventory.csv、source_register.csv。
+# 说明：内部一致性检查通过，不代表全铁路时刻表完整或候选站点已全部审定。
+audit_result = stage1d_audit.audit(actor="user")
+AUDIT_OUT = Path(audit_result["output_dir"])
+for key in ["verified_queries", "train_records", "unknown_timetable_rows", "unresolved_station_rows",
+            "raw_and_dictionary_files_hash_verified", "observed_core_stations", "observed_stations_outside_draft", "passed"]:
+    print(f"{key}: {audit_result[key]}")
+display(pd.Series(audit_result["query_status_counts"], name="count").rename_axis("query_status").to_frame())
+print("核验输出目录：", AUDIT_OUT)
+
+
+# %% 问题1—核心代码11：有时间约束的铁路行程搜索【必须运行并截图】
+# 功能：按实际站码和完整日期构造时间事件图，搜索已采集网络内的最小历时。
+# 输入：通过核心代码10核验的真实列车记录，绝不使用24:00/99:59占位时刻。
+# 完整实现：scripts/stage1d_routes.py，主要函数TemporalGraph、shortest、itinerary。
+# 规则：乘车边按实际运行分钟计时；等待边按实际时间差计时；同城不同站不免费相连。
+#       两班不同列车同站换乘，分别比较30/60/90分钟最低等待假设。
+#       同一内部车次号且同一始发日期的同车续乘，使用真实停站等待，不额外要求换车时间。
+#       从11月18日实际首班离站开始计时，不加首班发车前等候或市区接驳；全程限制96小时。
+# 范围对照：draft83为原83站候选；observed_group为实际记录中的12306同城分组站。
+#           后者是敏感性对照，不能冒称已核实的行政边界或最终站点清单。
+# 预计输出：4种情景的有路径/未找到城市对数量、使用换乘的城市对数及计算耗时。
+# 应截图：本段代码＋完整四行情景表。
+# 保存：data/processed/user_stage1d_routes_*/routing_quality_comparison.csv、
+#       route_scenarios.csv、route_legs_with_sources.csv、candidate_timetable_matrix_34_long.csv等。
+# 注意：全部当前上车记录都是11月18日，缺少后续日期发车信息。
+#       有路径只是已采集图内的候选，未找到不等于物理不可达；不能声称全国全时刻表最短。
+routing = stage1d_routes.run(actor="user", audit_dir=AUDIT_OUT)
+ROUTE_OUT = Path(routing["output_dir"])
+comparison = pd.read_csv(ROUTE_OUT / "routing_quality_comparison.csv", encoding="utf-8-sig")
+display(comparison[["scenario", "finite_directed_city_pairs", "missing_directed_city_pairs",
+                    "pairs_using_transfer", "seconds"]])
+print("行程与来源目录：", ROUTE_OUT)
+print("matrix_ready:", routing["matrix_ready"], "（还需补充日期与特殊地区资料）")
+
+
+# %% 问题1—核心代码12：逐段行程证据与定向补查清单【必须运行并截图】
+# 功能：展示一条真实候选，复核“全程＝运行＋等待”，并列出仍需补查的日期和方向。
+# 输入：核心代码11输出的行程表、逐段来源表及next_date_query_plan.csv。
+# 预计输出：一条候选的起终点、列车、时间、等待与总分钟；补查计划数量和前10组。
+# 应截图：本段代码＋候选汇总、分段表、补查数量及计划表。可分图，保留核心代码12标记。
+# 保存：representative_itinerary.csv、representative_itinerary_legs.csv；补查清单已由代码11保存。
+# 计划只优先针对当前未找到的城市对，查询可到达中转城市的最早后续日期。
+# 它不是全部必要补采的穷尽清单，也没有在本段真的联网；已找到候选以后仍可能被更快路线改善。
+routes = pd.read_csv(ROUTE_OUT / "route_scenarios.csv", encoding="utf-8-sig")
+legs = pd.read_csv(ROUTE_OUT / "route_legs_with_sources.csv", encoding="utf-8-sig")
+finite = routes.loc[(routes["scenario"] == "observed_group_60") & (routes["transfers"] > 0)]
+if not finite.empty:
+    example = finite.sort_values(["model_time_min", "from_node", "to_node"]).head(1)
+    row = example.iloc[0]
+    selected = legs.loc[(legs["scenario"] == row["scenario"]) &
+                        (legs["from_node"] == row["from_node"]) & (legs["to_node"] == row["to_node"])].sort_values("leg_index")
+    assert int(selected["duration_min"].sum() + selected["wait_before_min"].sum()) == int(row["model_time_min"])
+    display(example[["from_city", "to_city", "model_time_min", "running_min", "wait_min", "transfers"]])
+    display(selected[["leg_index", "train_code", "from_name", "to_name", "departure_at", "arrival_at", "wait_before_min"]])
+    example.to_csv(ROUTE_OUT / "representative_itinerary.csv", index=False, encoding="utf-8-sig")
+    selected.to_csv(ROUTE_OUT / "representative_itinerary_legs.csv", index=False, encoding="utf-8-sig")
+plan = pd.read_csv(ROUTE_OUT / "next_date_query_plan.csv", encoding="utf-8-sig")
+print("下一轮定向补查组数：", len(plan), "；本段不发起查询。")
+display(plan[["query_date", "from_city", "to_city", "affected_od_count"]].head(10))
+
+
+# %% 问题1—核心代码13：用R绘制数据质量图【必须运行并截图】
+# Python负责调用独立的R脚本，不能将.R脚本内容直接粘贴到Python单元格。
+# R环境：D:\R\R-4.6.0\bin\Rscript.exe；依赖ggplot2及已有r-academic-plots辅助脚本。
+# 功能：绘制995组查询状态、34节点直达服务热力图、已知直达历时分布。
+# 输入：已核验质量表及原83站候选范围下的直达诊断表；不拿候选中转值伪装完整矩阵。
+# 完整实现：scripts/stage1d_quality_plots.R和stage1d_plot_driver.py。
+# 预计输出：3张300dpi PNG与对应PDF，中文标题、轴标签、必要图例、状态与来源完整。
+# 应截图：本段代码＋运行文件清单；另回传3张原始PNG作结果图，图像截图不能替代PNG原件。
+# 保存：figures/user_stage1d_quality_*/，R日志、软件版本及绘图清单同目录保留。
+# 说明：私人图形库原路径不可用，复用技能中可用的配色/主题辅助脚本；不自动安装包。
+plot_result = stage1d_plot_driver.run(audit_dir=AUDIT_OUT, actor="user")
+FIGURE_OUT = Path(plot_result["output_dir"])
+print("R返回码：", plot_result["returncode"])
+print("绘图目录：", FIGURE_OUT)
+for filename in plot_result["png_files"]:
+    print(Path(filename).name)
+print("PDF文件数：", len(plot_result["pdf_files"]))
+
+
+# 回传：核心代码10、11、12、13及对应实际输出截图，并保留3张原始PNG。
+# 原始CSV位于共享目录，可由助手直接核验，不需要手工抄写截图数值。
+# 本批不要求再采995组；定向补采将根据你运行后保存的计划另给代码。
+# 还未完成：后续日期中转覆盖、站点最终审定、城市坐标、港澳台及海南口径与来源核验。
+# 正式矩阵质量审核通过后才进入降维；用户确认材料齐全且核验完成后才生成DOCX。

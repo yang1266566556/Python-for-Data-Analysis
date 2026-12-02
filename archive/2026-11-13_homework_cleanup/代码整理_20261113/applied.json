@@ -1,0 +1,25 @@
+{
+  "backup": "D:\\yangz\\大三上\\机器学习\\代码整理_20261113\\原文件备份_20261113_151816",
+  "files": [
+    "notebooks\\homework1.ipynb",
+    "notebooks\\imbalanced_classification\\q1_initialization.py",
+    "notebooks\\homework2.ipynb",
+    "notebooks\\imbalanced_classification\\q2_constant_baseline.py",
+    "notebooks\\homework3.ipynb",
+    "notebooks\\imbalanced_classification\\q3_default_classifiers.py",
+    "notebooks\\homework4.ipynb",
+    "notebooks\\imbalanced_classification\\q4_standardization_timing.py",
+    "notebooks\\homework5.ipynb",
+    "notebooks\\imbalanced_classification\\q5_parameter_validation.py",
+    "notebooks\\homework7.ipynb",
+    "notebooks\\imbalanced_classification\\q7_class_weight.py",
+    "notebooks\\homework8.ipynb",
+    "notebooks\\imbalanced_classification\\q8_gamma_curves.py",
+    "notebooks\\imbalanced_classification\\q1_export_recovery.py",
+    "notebooks/imbalanced_classification/common.py",
+    "notebooks/imbalanced_classification/README.md",
+    "notebooks/imbalanced_classification/requirements.txt",
+    "notebooks/imbalanced_classification/.gitignore"
+  ],
+  "outside_scope_hashes_unchanged": true
+}

@@ -1,0 +1,5 @@
+R version 4.6.0 (2026-04-24 ucrt)
+Used verified user geographical output only; no scientific fitting in R.
+Projection is spherical AEQD centered 105E/35N, kilometre coordinates; intercity distances use haversine.
+Natural Earth city-reference points only, not operational station positions; no administrative boundaries drawn.
+r-academic-plots theme and shared style; private book originals unavailable; all figures titled.

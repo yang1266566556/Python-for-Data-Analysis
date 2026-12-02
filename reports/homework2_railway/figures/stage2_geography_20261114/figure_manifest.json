@@ -1,0 +1,73 @@
+{
+  "checked_at": "2026-11-14T17:15:36.803093+08:00",
+  "user_geography_output": "D:\\yangz\\大三上\\机器学习\\第二次作业\\railway_analysis\\data\\analysis\\user_stage2_geographic_analysis_20261114_165132_458783",
+  "verified_alignments": 12,
+  "verified_coordinate_rows": 404,
+  "r_script_sha256": "bc86ed28003ebd4bdb142f0df8c13e24609e7383933dae755d71ba2da6818743",
+  "skill": "r-academic-plots",
+  "skill_helper_used": true,
+  "private_book_originals_available": false,
+  "all_figures_titled": true,
+  "visual_qa_passed": true,
+  "figure_count": 6,
+  "scientific_analysis_fitted_by_assistant": false,
+  "checks": [
+    "CRS/projection and units",
+    "city labels and leader lines",
+    "same overlay extents including plotted aligned outliers",
+    "metrics and scope labels",
+    "source and interpretation limits",
+    "no clipped labels"
+  ],
+  "runtime_warning": "Warning message:\npackage 'patchwork' was built under R version 4.6.1",
+  "assets": [
+    {
+      "file": "geography_alignment_quality.pdf",
+      "sha256": "3a1186391d3d2df7e6daa67db55ac032418fd90fb93943711b7c360342cc62a0"
+    },
+    {
+      "file": "geography_alignment_quality.png",
+      "sha256": "5f3100835452521cce97346a22ef9aa395c44e1fecd9eb1e12061dc53d317bd9"
+    },
+    {
+      "file": "geography_city_pair_rank_examples.pdf",
+      "sha256": "87e07ee0bf4a1558a59822213cab103b06402a0d8be8618e05b8194640c7a3f4"
+    },
+    {
+      "file": "geography_city_pair_rank_examples.png",
+      "sha256": "56a016011b68c99725093289c6381b585c69cbd92bc6ca885bff3bf75e78f875"
+    },
+    {
+      "file": "geography_city_reference34.pdf",
+      "sha256": "5f976bea1112ba1ad7a0d452ef29c853bfbea39975e76558c4c00824a2c82f4d"
+    },
+    {
+      "file": "geography_city_reference34.png",
+      "sha256": "3a331075be7fd9e73f09b8ae67444a7e9c60f3e089b912eb95eedac67ee673fa"
+    },
+    {
+      "file": "geography_connected33_model_alignment.pdf",
+      "sha256": "5482cb13caf4e37696b9c5fdfb18479d9558a059760ffb6adb100bf7405a26a8"
+    },
+    {
+      "file": "geography_connected33_model_alignment.png",
+      "sha256": "f09d9a80639cd343303c0ebdb66b7db1bf9cbb0b70ac198207224bf8bc002520"
+    },
+    {
+      "file": "geography_MDS_penalty_alignment.pdf",
+      "sha256": "0514881ffdf61c8fe11b73ff28d15aad2dff2ce8ec799d41f9953e0800abcf23"
+    },
+    {
+      "file": "geography_MDS_penalty_alignment.png",
+      "sha256": "62f33fb9112ab9de50298d6ce1ae0281e99429edcd00d103431d83f53eba7581"
+    },
+    {
+      "file": "geography_time_distance_pairs.pdf",
+      "sha256": "78d2af05c4c00381754515c851d431178742326514271be8c15f68e12ff3749d"
+    },
+    {
+      "file": "geography_time_distance_pairs.png",
+      "sha256": "e551b871090dc2f0eea914d099e431958f1f1d35e1635e2fa3dfc56d9481c4c0"
+    }
+  ]
+}

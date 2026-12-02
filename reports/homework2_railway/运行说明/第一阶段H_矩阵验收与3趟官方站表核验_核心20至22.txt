@@ -1,0 +1,109 @@
+# 问题1：收住大批补采，验收矩阵，并核验一个官方补充来源
+# 适用内核：Python for Data Analysis (pda312)，Python 3.12。
+# 依赖：标准库、numpy、pandas、requests，均沿用已有环境，不安装新包。
+# 顺序：核心代码20 → 核心代码21 → 核心代码22，每段分别粘贴到Python单元格。
+# 20、21离线；22最多查询3趟已有车次的官方停站表，另有2次页面/脚本读取。
+# 本批不续采原119组，也不重复16组查询；不运行降维、聚类或R绘图，不生成DOCX。
+# R绘图由助手按指定技能处理；用户只运行本TXT并回传实际代码和结果截图。
+#
+# 当前核心结果：海口→拉萨已有可按时刻衔接的候选，60分钟情景覆盖961/992。
+# 仍缺的31个国铁城市方向均为拉萨出发首程时刻未知，不能改成物理不可达或填惩罚。
+# 完整34节点继续保留。另存31节点数据完整对照矩阵，只用于输入检查，不替代34节点主方案。
+# 该31节点对照不能冒称完整的物理可达子网络；排除原因会逐项保存。
+# 原有全部原始响应、截图及CSV继续保留，不覆盖用户既有结果。
+
+
+# %% 问题1—核心代码20：核验16组结果并生成原始时间/状态矩阵【必须运行并截图】
+# 功能：验证16组原始停靠查询响应与CSV，合并后核对同车事件时刻，重算4种情景并保存34节点矩阵。
+# 输入：已核验的385组补采、原主采、user_stage1g_20261113_153248_952115的16组原始响应。
+# 完整实现：scripts/stage1h_matrix.py，沿用实际站码与完整日期的时间图，不做静态时长拼接。
+# 预计输出：26964条来源记录，16组有效记录12条，4种覆盖情景，海口→拉萨候选4041分钟。
+# 应截图：本段代码＋覆盖情景表＋海口→拉萨汇总和逐段表；可分图保留核心代码20标记。
+# 保存：data/processed/user_stage1h_matrix_*/matrix_freeze_summary.json、raw_directed_time_34.csv、
+#       raw_status_34.csv、raw_directed_time_34_long.csv、nodes_34.csv、route_legs_with_sources.csv等。
+#       有值部分为已采集时刻表和当前假设内的最小历时，仍不称作全国全时刻表全局最短。
+#       34节点未定项保留空值与状态；原119组仍未采集，未知服务仍可能影响最优值。
+import sys, json, importlib
+from pathlib import Path
+import numpy as np
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage1_collect, stage1c_parser_v2, stage1e_followups, stage1d_routes, stage1f_assess, stage1h_matrix, stage1h_stop_table_probe
+for module in (stage1_collect, stage1c_parser_v2, stage1e_followups, stage1d_routes, stage1f_assess, stage1h_matrix, stage1h_stop_table_probe):
+    importlib.reload(module)
+matrix_result = stage1h_matrix.freeze(actor="user")
+MATRIX_OUT = Path(matrix_result["output_dir"])
+print("合并来源记录：", matrix_result["input"]["combined_source_records"])
+print("本批已核验查询/有效记录：", matrix_result["input"]["target_queries_verified"], matrix_result["input"]["target_valid_records"])
+display(pd.DataFrame(matrix_result["scenarios"])[["scenario", "finite_core_directed_pairs", "missing_core_directed_pairs"]])
+display(pd.read_csv(MATRIX_OUT / "haikou_lhasa_summary.csv", encoding="utf-8-sig")
+        [["from_city", "to_city", "time_min", "running_min", "wait_min", "transfers"]])
+display(pd.read_csv(MATRIX_OUT / "haikou_lhasa_legs.csv", encoding="utf-8-sig")
+        [["train_code", "from_name", "to_name", "departure_at", "arrival_at", "wait_before_min"]])
+print("矩阵目录：", MATRIX_OUT)
+
+
+# %% 问题1—核心代码21：34节点缺失与31节点对照矩阵的输入检查【必须运行并截图】
+# 功能：检查原始矩阵行列顺序、对角线、缺失状态；对数据完整子集显式做双向平均并检查输入性质。
+# 输入：20保存的34节点有向矩阵及状态表，31节点数据完整对照矩阵。
+# 对称化：S_ij=(T_ij+T_ji)/2，只作用于另存的对照矩阵；有向原始值保持原样。
+# 完整实现：scripts/stage1h_matrix.py中的matrix_diagnostics。
+# 预计输出：34×34、31×31，方向差异和非欧氏诊断、三个暂不纳入对照的节点及原因。
+# 应截图：本段代码＋所有打印检查值＋排除原因表。
+# 保存：comparison_subset_directed_minutes.csv、comparison_subset_symmetric_mean_minutes.csv、
+#       comparison_subset_nodes.csv、subset_omission_reasons.csv、subset_matrix_diagnostics.json。
+# 注意：对照排除拉萨是由于出发时刻缺失，不是因其物理不可达；澳门接驳待核验，台北另行处理。
+#       三角不等式或Gram负特征值反映输入可能非度量/非欧氏，不能静默修改时间来强行满足条件。
+#       此处只是数值输入诊断，不是已经运行MDS、t-SNE、UMAP或聚类。
+raw34 = pd.read_csv(MATRIX_OUT / "raw_directed_time_34.csv", index_col=0, encoding="utf-8-sig")
+directed_subset = pd.read_csv(MATRIX_OUT / "comparison_subset_directed_minutes.csv", index_col=0, encoding="utf-8-sig")
+symmetric_subset = pd.read_csv(MATRIX_OUT / "comparison_subset_symmetric_mean_minutes.csv", index_col=0, encoding="utf-8-sig")
+assert list(raw34.index) == list(raw34.columns) and raw34.shape == (34, 34)
+assert np.allclose(np.diag(raw34.to_numpy(dtype=float)), 0)
+assert list(directed_subset.index) == list(directed_subset.columns) == list(symmetric_subset.index) == list(symmetric_subset.columns)
+assert np.isfinite(symmetric_subset.to_numpy()).all()
+assert np.allclose(symmetric_subset.to_numpy(), (directed_subset.to_numpy()+directed_subset.to_numpy().T)/2)
+diagnostics = json.loads((MATRIX_OUT / "subset_matrix_diagnostics.json").read_text(encoding="utf-8"))
+print("原始34节点形状：", raw34.shape, "；未定单元格：", int(raw34.isna().sum().sum()))
+print("数据完整对照形状：", symmetric_subset.shape)
+for key in ["finite", "nonnegative", "zero_diagonal", "symmetric_after_mean", "direction_pairs_differing",
+            "direction_difference_median_min", "direction_difference_max_min", "triangle_inequality_violations_ordered_triples", "gram_negative_eigenvalues"]:
+    print(f"{key}: {diagnostics[key]}")
+display(pd.read_csv(MATRIX_OUT / "subset_omission_reasons.csv", encoding="utf-8-sig")[["node_id", "city", "reason", "kept_in_full34"]])
+print("34节点主方案就绪：", matrix_result["full34_algorithm_ready"], "；没有对缺失时间赋不可达惩罚。")
+
+
+# %% 问题1—核心代码22：最多3趟拉萨官方停站表补充来源核验【必须运行并截图】
+# 功能：对原始记录中已有的Z22、Z166、Z266，按11月18日查询官方列车停站表。
+# 来源：从12306官方前端脚本现场核对czxx/queryByTrainNo路径和参数，不猜测或绕过接口。
+# 原因：票务列表时刻被占位，并不能证明官方停站表也没有时刻；用3趟小核验代替大批重复补采。
+# 输入：原N26_N29记录中的真实内部车次号和查询日期，from=LSO、to=XNO。
+# 完整实现：scripts/stage1h_stop_table_probe.py；不自动重试或登录，不自动填入时间矩阵。
+# 预计输出：各车次返回站点数、是否有拉萨/西宁候选时刻，或来源不可用/模式不匹配的实际提示。
+# 应截图：本段代码＋3车次质量表＋拉萨/西宁停站字段；如失败，原样截取错误状态。
+# 保存：data/raw/user_stop_table_probe_*/原始响应、参数和来源；
+#       data/processed/同名目录/probe_summary.json、stop_table_probe_quality.csv、stop_table_rows.csv。
+# 重要：即便有时刻，仍需核对车次日期和arrive_day_str等跨日信息；此处matrix_fill_permitted始终False。
+#       原快照截止北京时间2026-11-13 21:28:30，超过截止只回传提示，不修改时间戳绕过。
+#       不拿反方向时间、其他日期班次或第三方未核实时刻直接补值。
+probe = stage1h_stop_table_probe.run(actor="user")
+PROBE_OUT = Path(probe["output_dir"])
+display(pd.read_csv(PROBE_OUT / "stop_table_probe_quality.csv", encoding="utf-8-sig")
+        [["train_code", "requested_date", "returned_stops", "lhasa_and_xining_clocks_present", "assessment"]])
+stop_rows = pd.read_csv(PROBE_OUT / "stop_table_rows.csv", encoding="utf-8-sig")
+display(stop_rows.loc[stop_rows["station_name"].isin(["拉萨", "西宁"]),
+                      ["requested_train", "requested_date", "station_name", "start_time", "arrive_time", "arrive_day_str"]])
+print("来源核验错误：", probe["error"])
+print("允许直接填矩阵：", probe["matrix_fill_permitted"])
+print("来源核验目录：", PROBE_OUT)
+
+
+# 回传核心代码20、21、22及对应实际输出截图。原始CSV继续保留，助手可从共享目录读取。
+# 本批只验收矩阵并检查最多3趟官方补充来源，不再扩大采集；暂不启动31节点或34节点降维。
+# 34节点主方案继续保留；31节点仅为输入可检查的数据完整对照，不能以此替换原34节点要求。
+# 若22有候选时刻，助手先核验适用日期及站表跨日字段；若仍缺失，再据实说明数据边界并商量后续。
+# R绘图由助手使用指定技能完成；最终报告不逐轮堆叠补采/报错过程，材料全部确认后才生成DOCX。

@@ -1,0 +1,119 @@
+{
+  "checked_at": "2026-11-14T15:35:28.095596+08:00",
+  "source_user_output": "D:\\yangz\\大三上\\机器学习\\第二次作业\\railway_analysis\\data\\analysis\\user_stage2_experiments_20261114_151354_734440",
+  "verified_user_runs": 82,
+  "r_script_sha256": "e6a98c377c61332ae2af7c40259a807b5f3bd48185305a733a5b67d089c68858",
+  "r_style_sha256": "eaa9887476c0817efb963da3549e5543f07e22b4301864d32f045e4bba3937b6",
+  "skill": "r-academic-plots",
+  "private_book_examples_available": false,
+  "skill_helper_used": true,
+  "all_figures_titled": true,
+  "scientific_fitting_by_assistant": false,
+  "visual_qa_passed": true,
+  "figure_count": 12,
+  "formats": [
+    "300dpi PNG",
+    "vector PDF"
+  ],
+  "parameter_embedding_display_alignment": "Same33 nodes; isotropic scale/rotation/reflection to baseline display, raw CSV unchanged",
+  "error_bars": "Three-seed descriptive sample SD, not confidence intervals",
+  "runtime_warning": "Warning message:\npackage 'patchwork' was built under R version 4.6.1",
+  "files": [
+    {
+      "file": "parameter_access_sensitivity.pdf",
+      "sha256": "72de19012e3d0feeeac9eab3245ad0ab59f305eb99eb80a4747ce0362e192a6e"
+    },
+    {
+      "file": "parameter_access_sensitivity.png",
+      "sha256": "ed5c4244669f8268c45a328514bb060c5e7503921b12555119f8b5886783736d"
+    },
+    {
+      "file": "parameter_layout_MDS_metric.pdf",
+      "sha256": "a66b1a98ee2ce61eb708bc016f4cd43d10925791e544e11d0b6f0a31c0317da3"
+    },
+    {
+      "file": "parameter_layout_MDS_metric.png",
+      "sha256": "024c3a3d4c95d5d629e1c74579894c0555e928ec21d933abd62ceaafa615a5a2"
+    },
+    {
+      "file": "parameter_layout_tSNE_iterations.pdf",
+      "sha256": "e222174b45d693c16b9c25007285e76a019a46aa663f33330719d845cc55ea1e"
+    },
+    {
+      "file": "parameter_layout_tSNE_iterations.png",
+      "sha256": "24d74d8d80f400714fdcd26473c6ccf40d0217666dd4658d67121c699ef834e6"
+    },
+    {
+      "file": "parameter_layout_tSNE_perplexity.pdf",
+      "sha256": "69c5b1712653f8961a97bf7646087dc3920a5109b4cc03bdbca707c40598ef49"
+    },
+    {
+      "file": "parameter_layout_tSNE_perplexity.png",
+      "sha256": "9d5fd26372c3b3d82bb4914d320e954b17f6cf2426813ec91e84a3bdb26cf224"
+    },
+    {
+      "file": "parameter_layout_UMAP_min_dist.pdf",
+      "sha256": "7d7d8cc064833e09e4b86c834dbb228b5283f0b2f3c57ee70f89a8ccb9c10466"
+    },
+    {
+      "file": "parameter_layout_UMAP_min_dist.png",
+      "sha256": "69d06ca1d1127bd846a455cb5c3703eb04e77a3abd51a99acc4ef1a34602fc47"
+    },
+    {
+      "file": "parameter_layout_UMAP_neighbors.pdf",
+      "sha256": "7ff3bac29444f4eac5f5046cc104f9fb78676531233b661f6ebefb912bac8650"
+    },
+    {
+      "file": "parameter_layout_UMAP_neighbors.png",
+      "sha256": "919dc917eede3903364edb7f2a8d3dbf18d4f80a5e5f8aeb261d1e5cb29663e4"
+    },
+    {
+      "file": "parameter_MDS_settings.pdf",
+      "sha256": "52e9bb79a118461a3b15129c54f576133948a6d54d2b69335d7e899709727600"
+    },
+    {
+      "file": "parameter_MDS_settings.png",
+      "sha256": "43e96d8571dc430428de611d21cdbb4964bfa38449c8ae0f448e5ffd321bfb1b"
+    },
+    {
+      "file": "parameter_ofat_quality.pdf",
+      "sha256": "f3445dee282e1be218f572dbc339a28c4e4c71cbf8826808d0c36ce6c0515db0"
+    },
+    {
+      "file": "parameter_ofat_quality.png",
+      "sha256": "955aa2a7d2dead671eab2c31ab7d5f57a3904277abf76e39df3802967f65b932"
+    },
+    {
+      "file": "parameter_penalty_sensitivity.pdf",
+      "sha256": "38b94181fd72aa83f81176dcab0f7d39c07f7ace1795088c9ca88aacc5dc47a5"
+    },
+    {
+      "file": "parameter_penalty_sensitivity.png",
+      "sha256": "3c72662901c0ef6ba0c2cb74b5cd8b8cddbd193419e80f96909f8e73cea10e76"
+    },
+    {
+      "file": "parameter_seed_quality.pdf",
+      "sha256": "b4416fba3bdb0d04e8ba8fd6c8eb98e8b075075b3601c5c39172f4148981465d"
+    },
+    {
+      "file": "parameter_seed_quality.png",
+      "sha256": "1d54e304ee88917d38e1c77eb0b01d8fa2dbb80cf4f4d5f349926acf941778ba"
+    },
+    {
+      "file": "parameter_seed_stability.pdf",
+      "sha256": "19b3aee6a78bba025a5946eeccd721f619bcea071b1c0409a4f43c914c11686f"
+    },
+    {
+      "file": "parameter_seed_stability.png",
+      "sha256": "3d4193d820fd26299e440517a76aedc3cb707a4f1623da383ce82e7ab19de562"
+    },
+    {
+      "file": "parameter_selected_combinations.pdf",
+      "sha256": "a24a9c33aad416ebb228bf5a6fc080e1a92c4fd138b6a6b4161e13c1a50ad311"
+    },
+    {
+      "file": "parameter_selected_combinations.png",
+      "sha256": "a528e566891b4bd729af7f7ae0249fc063612439f693b79a8d4697405ed7a3ad"
+    }
+  ]
+}

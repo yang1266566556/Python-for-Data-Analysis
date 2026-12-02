@@ -1,0 +1,94 @@
+# 问题1：先评估已有补采，再做少量直接相关的查询
+# 适用内核：Python for Data Analysis (pda312)，Python 3.12。
+# 依赖：Python标准库、pandas、requests，无新增安装。
+# 顺序：核心代码17 → 核心代码18 → 核心代码19，每段分别粘贴到一个单元格。
+# 17离线评估约十几秒，18新增16组查询约1分钟以上，19只读结果。
+# 不重新运行995组、不直接续跑原504组任务，也不删除旧blocked.json。
+# 原119组仍保留“未采集”状态；本轮优先解决剩余覆盖缺口，不声称未采的119组绝不可能改善其他候选值。
+# R绘图由助手按指定技能完成，本TXT不要求用户绘图；尚不生成DOCX。
+# 所有核心代码必须截图代码及对应实际输出；完整脚本与CSV另行保留。
+
+
+# %% 问题1—核心代码17：补采合并核验与覆盖效果比较【必须运行并截图】
+# 功能：从385组原始补采响应重放解析，核对CSV；按查询整体更新原缺失来源，再比较4种情景。
+# 输入：原主采22137条、已完成的385组补采，以及用户核心代码11的基线结果。
+# 完整实现：scripts/stage1f_assess.py；时间图沿用已测试的scripts/stage1d_routes.py。
+# 更新规则：被复查的原查询从本次分析版本中移除，以复查整组结果替代；原始文件不修改。
+#           避免把原2226条和复查2223条重复计算，再加入4818条后续日期记录。
+# 一致性：检查站码身份及同一内部车次号＋始发日期在同站的时刻是否冲突，冲突时停止合并。
+# 预计输出：合并26952条有效记录；60分钟同城分组情景覆盖934→960，剩32个；以实际运行输出为准。
+# 应截图：本段代码＋合并数量、4行情景表、剩余缺口汇总。
+# 保存：data/processed/user_stage1f_assessment_*/assessment_summary.json、
+#       merged_known_train_records.csv、coverage_before_after.csv、updated_route_pairs.csv、
+#       remaining_missing_pairs.csv、source_consistency_conflicts.csv、targeted_station_query_plan.csv等。
+# 说明：这些仍是已采集时刻表图内的候选；图内最小值不证明全国铁路全局最短。
+import sys, importlib
+from pathlib import Path
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage1_collect, stage1c_parser_v2, stage1e_followups, stage1d_routes, stage1f_assess, stage1g_targeted
+for module in (stage1_collect, stage1c_parser_v2, stage1e_followups, stage1d_routes, stage1f_assess, stage1g_targeted):
+    importlib.reload(module)
+assessment = stage1f_assess.assess(actor="user")
+ASSESS_OUT = Path(assessment["output_dir"])
+print("合并有效记录：", assessment["merge"]["merged_records"])
+print("时刻或站码身份冲突数：", assessment["source_conflicts"])
+display(pd.read_csv(ASSESS_OUT / "coverage_before_after.csv", encoding="utf-8-sig")
+        [["scenario", "before_finite", "after_finite", "currently_missing", "newly_found", "shorter"]])
+remaining_pairs = pd.read_csv(ASSESS_OUT / "remaining_missing_pairs.csv", encoding="utf-8-sig")
+display(remaining_pairs.groupby(["from_city", "status"]).size().rename("missing_count").to_frame())
+print("少量关键站点查询计划：", assessment["targeted_query_count"], "组")
+print("评估结果目录：", ASSESS_OUT)
+
+
+# %% 问题1—核心代码18：实际到达车站的16组关键查询【必须运行并截图】
+# 功能：围绕海口→拉萨未找到的候选，查询实际能到达的车站在到达当天及次日的列车。
+# 输入：17生成的targeted_station_query_plan.csv，其站点来自已核验路径的实际到达站。
+# 关键区别：广州白云不等于广州南，武昌不等于武汉站，西安不等于西安北；不设同城免费接驳。
+# 完整实现：scripts/stage1g_targeted.py，固定使用stage1c_parser_v2.py解析和导出。
+# 预计输出：16组日期与站名、逐组状态、有效记录数、错误及保存目录；不预设一定有班次。
+# 应截图：本段代码＋计划表、逐组状态和最终汇总；输出长时分图，保留核心代码18标记。
+# 保存：data/raw/user_stage1g_*/计划、代码快照、原始响应与检查点；
+#       data/processed/同名目录/targeted_summary.json、targeted_train_records.csv、
+#       targeted_query_quality.csv、cleaning_issues.csv、source_register.csv。
+# 耗时：16组每请求间隔至少3秒，通常约1分钟以上；每组完成后立即保存，可正常中断续采。
+# 原快照截止2026-11-13 21:28:30，过期会提示，不允许改时间戳或直接套用其他日期的时刻。
+# 遇到网络断开等新错误仍会暂停并保存，届时可先运行19查看已保存结果，再回传提示。
+target_plan = pd.read_csv(ASSESS_OUT / "targeted_station_query_plan.csv", encoding="utf-8-sig")
+display(target_plan[["query_id", "date", "from_station", "to_station"]])
+targeted = stage1g_targeted.collect(assessment_dir=ASSESS_OUT, actor="user")
+TARGET_OUT = Path(targeted["output_dir"])
+for key in ["total_queries", "completed_queries", "remaining_queries", "train_records",
+            "unavailable_timetable_rows", "unresolved_station_rows", "blocking_error"]:
+    print(f"{key}: {targeted[key]}")
+print("保存位置：", TARGET_OUT)
+
+
+# %% 问题1—核心代码19：关键查询结果与原始记录检查【必须运行并截图】
+# 功能：查看各日期、各实际车站的查询状态，展示20/21日西宁→拉萨的实际有效时刻。
+# 输入：18输出的targeted_query_quality.csv与targeted_train_records.csv；本段不联网。
+# 预计输出：16组质量表，以及西宁→拉萨的实际时刻或“无有效记录”提示。
+# 应截图：本段代码＋完整质量表＋有效时刻样例或空结果提示。
+# 保存：xining_lhasa_candidate_records.csv，仅保存实际查询到的对应记录；无记录时保存表头。
+# 注意：有班次不自动等于能衔接，后续需把这些实际记录纳入时间图重新检查；不得提前宣布矩阵完成。
+quality_target = pd.read_csv(TARGET_OUT / "targeted_query_quality.csv", encoding="utf-8-sig")
+records_target = pd.read_csv(TARGET_OUT / "targeted_train_records.csv", encoding="utf-8-sig")
+display(quality_target[["query_id", "date", "from_station", "status", "valid_count", "unavailable_count"]])
+xining_lhasa = records_target.loc[(records_target["from_name"] == "西宁") & (records_target["to_name"] == "拉萨")]
+if xining_lhasa.empty:
+    print("本批未取得西宁→拉萨有效时刻，继续保留缺失，不能用别天时刻代替。")
+else:
+    display(xining_lhasa[["query_date", "train_code", "departure_at", "arrival_at", "duration_min"]])
+xining_lhasa.to_csv(TARGET_OUT / "xining_lhasa_candidate_records.csv", index=False, encoding="utf-8-sig")
+print("本轮剩余关键请求：", targeted["remaining_queries"])
+print("原119组未被删除或当作已采；拉萨出发的首程未知也仍保留为资料限制。")
+
+
+# 回传核心代码17、18、19和对应实际输出截图。原始CSV在共享目录可由助手直接核验。
+# 这轮优先用少量关键查询处理剩余覆盖缺口，后续仍需审定数据口径、站点、坐标和特殊地区。
+# 报告正文只简述采集方法与必要质量证据；不会按每轮断线、续采、报错铺陈篇幅。
+# R绘图由助手负责，收到用户明确材料齐全且核验完成的确认后才开始构建DOCX。

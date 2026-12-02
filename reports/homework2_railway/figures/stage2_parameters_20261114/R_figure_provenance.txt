@@ -1,0 +1,6 @@
+R version 4.6.0 (2026-04-24 ucrt)
+ggplot2 4.0.3
+patchwork 1.3.2
+Authenticated user82 configurations only; no scientific fitting in R.
+Used r-academic-plots helper and verified shared display style; private book originals unavailable.
+All figures titled per user request. Error bars are descriptive three-seed SD; pairwise seed comparisons not independent replicates.

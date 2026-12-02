@@ -1,0 +1,99 @@
+# 问题1：后续日期与原缺失记录的定向补采
+# 适用内核：Python for Data Analysis (pda312)，Python 3.12。
+# 依赖：Python标准库、requests、pandas；无新增安装。
+# 运行顺序：核心代码14 → 核心代码15 → 核心代码16，每段分别粘贴到一个Python单元格。
+# 核心代码14自行定义路径、导入并刷新模块；新Notebook也可从本文件第一段开始。
+# 不再运行旧核心代码8，不用重跑核心代码10—12。
+# 之前要求用户运行的R绘图段13已撤回；本批从14编号，不需要补跑13。
+# R绘图由助手使用指定skill完成，材料齐全并获用户明确确认后再制作、排版DOCX。
+#
+# 本批输入依据：你实际运行的user_stage1d_routes_20261113_141703_918913及其补查CSV。
+# 计划504组＝68组原缺失查询的一次复查＋436组后续日期查询。
+# 后续日期：2026-11-19为240组，2026-11-20为196组；原查询复查仍为11月18日。
+# 起始研究口径不变：第一程在11月18日出发，后续班次必须查询实际日期，不能复制首日时刻。
+# 48小时原快照截止：北京时间2026-11-13 21:28:30。
+# 超过时间会停止，请回传提示；不能改系统日期、元数据或绕过限制继续混合旧快照。
+# 本批不保证未知时刻已经恢复。仍未知时保留原始状态，不填0、均值、惩罚或别天班次。
+
+
+# %% 问题1—核心代码14：冻结补采计划与输入核验【必须运行并截图】
+# 功能：核对已通过审计的数据版本，读取真实补查计划，将原时刻/站码缺失查询纳入一次复查。
+# 输入：原995组检查点、你运行生成的next_date_query_plan.csv、对应audit_summary.json。
+# 完整实现：scripts/stage1e_followups.py中的plan_followups。
+# 预计输出：复查68组、后续日期436组、共504组及日期分布，前6组方向。
+# 应截图：本段代码＋计划汇总和方向表；加载环境部分可适当精简截图。
+# 保存：本段仅在内存中核验和显示；核心代码15会将同一计划、原始输入哈希和代码快照保存。
+import sys, importlib
+from pathlib import Path
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage1_collect, stage1c_parser_v2, stage1e_followups
+for module in (stage1_collect, stage1c_parser_v2, stage1e_followups):
+    importlib.reload(module)
+followup_plan, plan_info = stage1e_followups.plan_followups()
+for key in ["refresh_count", "followup_count", "total_queries", "snapshot_deadline_exclusive"]:
+    print(f"{key}: {plan_info[key]}")
+display(pd.Series(plan_info["plan_date_counts"], name="query_count").rename_axis("query_date").to_frame())
+display(pd.DataFrame(followup_plan)[["query_id", "role", "date", "from_city", "to_city"]].head(6))
+print("本段只检查计划，尚未发起新查询。")
+
+
+# %% 问题1—核心代码15：按固定版本执行定向补采【必须运行并截图】
+# 功能：优先复查拉萨出发时刻，再完成其余复查和后续日期查询；每请求保存一个检查点。
+# 输入：核心代码14相同的冻结计划；当前官方查询页面、车站字典及实际返回响应。
+# 完整实现：scripts/stage1e_followups.py的collect、verify_checkpoint和export。
+# 固定解析器：scripts/stage1c_parser_v2.py；未知站码保留待核验，不推断实际车站。
+# 预计输出：采集目录、每25组进度、最终请求数、有效记录数及缺失状态；具体数值以实际运行结果为准。
+# 应截图：本段代码＋末尾进度和最终汇总；不要求截每一条进度。
+# 保存：data/raw/user_stage1e_*/protocol.json、plan.json、metadata.json、原始响应与checkpoints；
+#       data/processed/同名目录/supplement_summary.json、supplement_query_quality.csv、
+#       supplement_train_records.csv、refreshed_primary_records.csv、later_date_records.csv、
+#       refresh_comparison.csv、cleaning_issues.csv、source_register.csv。
+# 耗时：504组每请求间隔至少3秒，至少约25分钟，网络慢时更久。
+#       MAX_QUERIES可改为100先运行一批；正常结束或中断后再次运行本段会跳过完成项。
+# 只运行一个任务，避免并行写入。HTTP拒绝、非JSON或新异常会停止并保留错误，不自动重试。
+# 如果有blocking_error或快照时间过期，请回传原始提示，不删除标记或反复请求。
+# 新旧原始响应分别保存；此处不将复查结果直接混入旧表，也不进行降维或绘图。
+MAX_QUERIES = 504  # 本次最多请求数；可改100分批，续采时不会重复已完成项
+supplement = stage1e_followups.collect(actor="user", max_queries=MAX_QUERIES)
+SUPPLEMENT_OUT = Path(supplement["output_dir"])
+for key in ["completed_queries", "remaining_queries", "train_records", "completed_refresh_queries",
+            "completed_later_date_queries", "unavailable_timetable_records", "unresolved_station_records", "blocking_error"]:
+    print(f"{key}: {supplement[key]}")
+print("保存位置：", SUPPLEMENT_OUT)
+print("matrix_ready:", supplement["matrix_ready"], "（补采后仍需核验时刻与来源一致性）")
+
+
+# %% 问题1—核心代码16：检查原缺失是否恢复与后续日期覆盖【必须运行并截图】
+# 功能：分别展示来源复查和后续日期查询状态，重点查看拉萨→西宁是否有有效首程时刻。
+# 输入：核心代码15导出的质量CSV、复查前后对照CSV与后续日期列车表。
+# 预计输出：角色×状态计数、拉萨出发查询复查前后数量、已保存后续记录的日期分布。
+# 应截图：本段代码及3项输出；空表也按实际保留，不能为获得成功结果手工补数。
+# 保存：supplement_status_counts.csv、later_date_counts.csv；细表已由代码15保存。
+# 解释：复查后仍未知不等于线路不存在；有后续日期班次也不自动保证能与第一程衔接。
+# 待助手核验后，下一批才将兼容的后续日期记录纳入时间图并与原934个候选城市对对照。
+quality_e = pd.read_csv(SUPPLEMENT_OUT / "supplement_query_quality.csv", encoding="utf-8-sig")
+refresh_e = pd.read_csv(SUPPLEMENT_OUT / "refresh_comparison.csv", encoding="utf-8-sig")
+later_e = pd.read_csv(SUPPLEMENT_OUT / "later_date_records.csv", encoding="utf-8-sig")
+status_e = quality_e.groupby(["role", "status"], dropna=False).size().rename("count").to_frame()
+display(status_e)
+display(refresh_e.loc[refresh_e["from_city"] == "拉萨",
+                      ["primary_query_id", "from_city", "to_city", "before_valid", "after_valid", "before_unknown_time", "after_unknown_time"]])
+date_counts_e = later_e["query_date"].value_counts().sort_index().rename_axis("query_date").to_frame("record_count")
+display(date_counts_e)
+status_e.to_csv(SUPPLEMENT_OUT / "supplement_status_counts.csv", encoding="utf-8-sig")
+date_counts_e.to_csv(SUPPLEMENT_OUT / "later_date_counts.csv", encoding="utf-8-sig")
+print("剩余补采请求：", supplement["remaining_queries"])
+print("原数据未覆盖；刷新记录和后续日期记录分表保留，等待来源一致性与行程核验。")
+
+
+# 本批回传：核心代码14、15、16的代码及其实际运行输出截图。
+# 不需要运行R绘图，也不需要回传助手绘图文件；此项分工保持不变。
+# 已有核心代码10—12成功截图已收到，不必再次运行。
+# 全部原始CSV与代码保留本地，助手可从共享目录读取，截图不替代可复现数据。
+# 若拉萨首程仍然未知，必须保留这一限制，不借用别日时刻或给普通缺失项加不可达惩罚。
+# 仍按阶段推进，不因本批请求完成就提前宣布矩阵、降维或报告完成。

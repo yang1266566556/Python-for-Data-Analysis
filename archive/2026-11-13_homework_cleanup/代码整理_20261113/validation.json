@@ -1,0 +1,23 @@
+{
+  "checks": {
+    "all_7_notebooks_outputs_metadata_and_scientific_cells_preserved": true,
+    "all_9_python_files_compile": true,
+    "model_and_metric_script_blocks_preserved": true,
+    "recorded_environment_fixed_data_and_hash_verified": true,
+    "fixed_cross_question_sources_exist": true,
+    "notebook_bootstrap_locates_both_documented_working_directories": true,
+    "all_7_initializers_run_with_directory_writes_blocked_and_inputs_match": true,
+    "no_credential_pattern_matches_in_19_candidates": true
+  },
+  "changed_existing": 15,
+  "added": 4,
+  "original_data_hash": "267db14403d8885a89d6396fa644614f8ec2a06e60a3c45ac35e508b6f6723d4",
+  "secret_pattern_match_files": [],
+  "limits": [
+    "未安装依赖或重建环境",
+    "未训练模型或完整运行Notebook",
+    "未复现R绘图",
+    "凭证扫描为模式检查，不等同于完整安全审计",
+    "Notebook已有输出的本机路径和原始来源字段保留"
+  ]
+}

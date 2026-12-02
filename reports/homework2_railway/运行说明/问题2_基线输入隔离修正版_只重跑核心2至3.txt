@@ -1,0 +1,71 @@
+﻿# 问题2：基线输入隔离修正版——只重跑核心2、3
+# 已定位核心3报错：scikit-learn1.9的t-SNE精确模式会原地平方传入的预计算距离。
+# 原代码共用了该数组，影响t-SNE的外部stress及后续UMAP的输入。
+# 现已修改scripts/stage2_baseline.py：每个算法使用独立可写副本，原距离只读保留，指标统一按原距离计算。
+# 旧的六次结果及原脚本均保留；修复后核心2自动创建新版本结果目录，不覆盖旧结果。
+# 旧结果不用于正式分析或制图；不能仅放宽核心3的误差阈值来通过检查。
+#
+# 本次只运行下面的核心2 → 核心3，不要重跑辅助0或核心1，不必重新安装或重新采集。
+# 每段均自带导入。当前pda312和UMAP0.6.0安装已由真实版本输出确认。
+# 核心2会重新运行两份输入×三种算法，共6次，以统一保存修复版本。
+# 核心3会从保存的坐标重算指标，严格检查哈希、节点顺序及数值一致性。
+# 请回传这两段的代码及完整输出；核验完成后再继续参数比较和R图。
+# IProgress not found仅影响Notebook进度条，不影响本次输入隔离；不需要为此补装其他包。
+# 本修复不改变任何来源数据、输入冻结目录、接驳/惩罚参数或算法超参数。
+
+
+# %% 问题2—核心代码2：运行MDS、t-SNE、UMAP六次基线【必须运行并截图】
+# 功能：34节点主情景和去台北33节点对照，各运行三算法，保存二维坐标、参数、质量指标和耗时。
+# 输入：核心1冻结的两份基线矩阵；纯本地分析，不采集新数据。
+# MDS：度量MDS，2维，n_init=4，max_iter=1000，eps=1e-6，随机初始化。
+# t-SNE：perplexity=10，max_iter=1000，learning_rate=auto，early_exaggeration=12，exact，随机初始化。
+# UMAP：n_neighbors=10，min_dist=0.1，n_epochs=500，随机初始化。
+# 三算法均metric/precomputed，seed=42，单工作线程；适配当前scikit-learn的MDS接口。
+# 输出：data/analysis/user_stage2_baseline_*/每次坐标CSV、参数和指标JSON、baseline_metrics.csv。
+# 应截图：本段代码、6次运行的进度与最终状态。第一次UMAP编译较慢，等待其真实输出。
+import sys, importlib
+from pathlib import Path
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage2_inputs, stage2_baseline
+importlib.reload(stage2_inputs)
+importlib.reload(stage2_baseline)
+baseline = stage2_baseline.run(actor="user")
+for key in ["completed_runs", "expected_runs", "baseline_seed", "parameter_experiments_complete", "three_seed_stability_complete", "output_dir"]:
+    print(f"{key}: {baseline[key]}")
+print("本批基线完成后继续核心3；参数实验和多种子稳定性尚未执行。")
+
+
+# %% 问题2—核心代码3：复核六次坐标及统一质量指标【必须运行并截图】
+# 功能：从磁盘复核输入/代码/坐标哈希、节点顺序和实际坐标重算指标；显示全部及连通网络内部的质量。
+# 输入：核心2的已保存真实运行结果；通常数秒。新内核也可直接运行本段。
+# 输出：同一结果目录内baseline_verification.json；不重新运行降维。
+# 外部stress：拟合一个统一坐标尺度后，相对原距离的残差，越小越好；用于跨算法一致比较。
+# distance_spearman：原距离与二维距离的秩相关，越大越好。
+# neighbor_overlap_k5、trustworthiness_k5：局部5近邻保留与可信度，越大越好。
+# network_only指标：34节点结果只取其中33个连通节点的坐标评估，未重新拟合；33节点对照则评估全部33点。
+# 台北等惩罚产生并列距离；近邻重叠用固定节点顺序处理并列，须结合33节点对照解释。
+# MDS自身stress、t-SNE自身KL的定义不同，不相互比较；UMAP没有同定义的公开最终损失。
+# 不根据坐标轴数值解释经纬度或分钟；这里没有捏造迭代收敛曲线。
+# 应截图：本段代码、两张6行质量表与末尾核验状态。请保留小数，暂不下结论哪个算法最好。
+import sys, importlib
+from pathlib import Path
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage2_inputs, stage2_baseline
+importlib.reload(stage2_inputs)
+importlib.reload(stage2_baseline)
+verified = stage2_baseline.verify_saved()
+BASELINE_OUT = Path(verified["output_dir"])
+metrics = pd.read_csv(BASELINE_OUT / "baseline_metrics.csv", encoding="utf-8-sig")
+with pd.option_context("display.max_columns", None, "display.width", 200, "display.precision", 5):
+    display(metrics[["dataset_id", "algorithm", "node_count", "seconds", "external_scale_fitted_stress1", "distance_spearman", "neighbor_overlap_k5", "trustworthiness_k5"]])
+    display(metrics[["dataset_id", "algorithm", "network_only_external_scale_fitted_stress1", "network_only_distance_spearman", "network_only_neighbor_overlap_k5", "network_only_trustworthiness_k5"]])
+print("六次保存结果核验：", verified)
+print("下一步由助手核对实际结果、制作R图，再提供参数比较与稳定性实验TXT。")

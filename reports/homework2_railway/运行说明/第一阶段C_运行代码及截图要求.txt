@@ -1,0 +1,126 @@
+# 中国省级行政区核心城市铁路网络——第一阶段C
+# 适用内核：Python for Data Analysis (pda312)，Python 3.12。
+# 依赖：标准库、requests、pandas；使用已有环境，不需要安装新依赖。
+# 运行方式：按“辅助代码2 → 核心代码7 → 核心代码8 → 核心代码9”顺序，
+#           将每个代码段分别粘贴到一个Python/Jupyter代码单元格中运行。
+# 本TXT的所有说明均以#注释，整份也是合法Python代码，但建议分段运行以便截图。
+# 完整实现脚本已保存在作业目录scripts中，不需要手工复制它们。
+# 核心代码截图不能替代完整脚本。输入、功能、输出和截图要求写在每段前面。
+#
+# 当前进度：A批次249条；B续跑357条有效记录及2条未知时刻，已保存。
+# 日期规则：旧数据属于2026-11-10先导实验；本批新采集属于2026-11-18。
+#           两个日期版本分开保存，不混合为同一铁路矩阵。
+# 本批仍是问题1，不运行降维或聚类，不生成DOCX。
+
+
+# %% 问题1—辅助代码2：环境、路径及模块加载（无需单独截图）
+# 输入：已存在的Python内核和作业scripts目录。
+# 输出：解释器、日期配置和995组采集计划数量。
+# 顺序：本段必须先运行；若更换内核或重启内核，重新运行本段。
+import sys
+import json
+import importlib
+from pathlib import Path
+import pandas as pd
+from IPython.display import display
+
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+EXPECTED = Path(r"D:\anaconda\envs\pda312\python.exe")
+assert Path(sys.executable).resolve() == EXPECTED.resolve(), "请切换到pda312内核"
+sys.path.insert(0, str(ROOT / "scripts"))
+import stage1_collect, stage1b_transfer, stage1c_review, stage1c_collect
+for module in (stage1_collect, stage1b_transfer, stage1c_review, stage1c_collect):
+    importlib.reload(module)
+print("当前解释器：", sys.executable)
+print("旧批次日期：2026-11-10；本批新日期：2026-11-18")
+print("新采集计划：992个核心城市有向对＋3组辅助接入，共995组。")
+
+
+# %% 问题1—核心代码7：旧数据复核与未知时刻下界【必须运行并截图】
+# 功能：重建原始响应并与CSV核对，检查2条未知时刻能否改善已有最小候选。
+# 输入：已保存的user_pilot_20261105_220920_089173及
+#       user_stage1b_20261105_234442_790924数据；本段不联网。
+# 完整实现：scripts/stage1c_review.py（原始核验、实际站码配对、时间下界）。
+# 预计输出：357条有效记录、2条未知记录；30/60/90分钟假设的候选结果及下界表。
+# 应截图：本段代码＋紧随的结果表和输出；太长时分图，保留“核心代码7”标记。
+# 保存文件：data/processed/user_offline_review_*/review_summary.json、
+#           bounded_transfer_scenarios.csv、missing_time_lower_bounds.csv、
+#           access_endpoint_quality.csv等。
+# 解释：未知班次最早11月14日00:00出发；已保存第一程最晚11月10日19:48出发。
+#       即使第二程耗时为0，总时间仍至少4572分钟，因此可检验它们能否改善已知值。
+#       这只涉及这2条未知记录和已采集的经西宁两班列车路线，不证明全国最短行程。
+review = stage1c_review.review(actor="user")
+REVIEW_OUT = Path(review["output_dir"])
+bounded = pd.read_csv(REVIEW_OUT / "bounded_transfer_scenarios.csv", encoding="utf-8-sig")
+display(bounded[["threshold_min", "known_candidate_count", "known_subset_min_min",
+                 "minimum_missing_lower_bound_min", "named_missing_rows_cannot_improve"]])
+display(pd.read_csv(REVIEW_OUT / "missing_time_lower_bounds.csv", encoding="utf-8-sig")
+        [["train_code", "query_date", "latest_first_departure", "lower_bound_min"]])
+display(pd.read_csv(REVIEW_OUT / "access_endpoint_quality.csv", encoding="utf-8-sig"))
+print("已核验有效记录：", review["validated_records"], "；未知时刻记录：", review["missing_records"])
+print("保存位置：", REVIEW_OUT)
+print("两条时刻仍未知；结果限于采集范围和换乘假设，不等于全国最短或实际换乘保证。")
+
+
+# %% 问题1—核心代码8：完整城市对直达采集与断点保存【必须运行并截图】
+# 功能：在新日期查询995组方向，逐请求保存原始响应、解析结果和检查点。
+# 输入：config/stage1c_collection_v20261118.json、34节点与版本化车站候选清单。
+# 完整实现：scripts/stage1c_collect.py；字段解析沿用scripts/stage1_collect.py。
+# 预计输出：采集目录、每25组的进度、完成/剩余请求数、记录数及阻碍信息。
+# 应截图：本段代码＋最终进度及汇总。中间每条进度不必全部截图。
+# 保存文件：data/raw/user_stage1c_*/原始响应、来源及checkpoints；
+#           data/processed/user_stage1c_*/train_records.csv、query_quality.csv、
+#           cleaning_issues.csv、stations_to_review.csv、collection_summary.json、
+#           direct_screen_34x34_long.csv。
+# 耗时：每次请求至少间隔3秒，995组至少约50分钟，网络慢时更久。
+#       默认一次跑完；如果当前时间不够，将MAX_QUERIES改为100。
+# 续采：正常中断或本批数量跑完后，再执行本段会跳过已完成请求。
+#       同一时间只开一个采集任务。若出现blocking_error，回传错误，不反复重试。
+#       强制关闭内核可能留下锁文件，请回传信息，不自行删锁或改日期。
+# 数据规则：单个入口站查询不保证覆盖同城全部车站；按实际端点保留与审定。
+#           无直达返回不等于不可达；未知时刻不补均值、不设极大惩罚。
+#           原始数据和本批日期不会被静默覆盖或修改。
+MAX_QUERIES = 995  # 可改为100先采一批；之后再次运行本段续采
+jobs = sorted((ROOT / "data/raw").glob("user_stage1c_*"))
+resume_job = str(jobs[-1]) if jobs else None
+collection = stage1c_collect.collect(actor="user", job_dir=resume_job, max_queries=MAX_QUERIES)
+COLLECTION_OUT = Path(collection["output_dir"])
+for key in ["query_date", "completed_queries", "remaining_queries", "train_records",
+            "unavailable_timetable_records", "outside_candidate_record_count", "blocking_error"]:
+    print(f"{key}: {collection[key]}")
+print("保存位置：", COLLECTION_OUT)
+print("matrix_ready:", collection["matrix_ready"], "（直达查询表尚非最短行程矩阵）")
+
+
+# %% 问题1—核心代码9：覆盖、缺失与站点质量检查【必须运行并截图】
+# 功能：检查995组查询覆盖、34×34诊断表形状及对角线，并列出需审定的实际车站。
+# 输入：核心代码8本次导出的query_quality.csv、direct_screen_34x34_long.csv、
+#       stations_to_review.csv。
+# 预计输出：查询状态计数、城市对状态计数、前15条不同的待审站点组合。
+# 应截图：本段代码＋三项输出，可分图。空结果也按实际保留，不人为补数字。
+# 保存文件：输入表已由核心代码8保存；本段额外保存两张状态汇总CSV。
+# 解释：not_collected表示未采集，no_direct_record_returned_not_unreachable
+#       表示未返回直达记录；二者都不是0分钟或已证实的不可达。
+#       澳门、台北保留为节点，特殊地区未定值留空且附状态。
+quality = pd.read_csv(COLLECTION_OUT / "query_quality.csv", encoding="utf-8-sig")
+direct = pd.read_csv(COLLECTION_OUT / "direct_screen_34x34_long.csv", encoding="utf-8-sig")
+station_review = pd.read_csv(COLLECTION_OUT / "stations_to_review.csv", encoding="utf-8-sig")
+assert len(direct) == 34 * 34, "34节点城市对表形状不正确"
+assert direct.loc[direct["from_node"] == direct["to_node"], "observed_direct_min_minutes"].eq(0).all()
+query_counts = quality["status"].value_counts(dropna=False).rename_axis("query_status").to_frame("count")
+pair_counts = direct["status"].value_counts(dropna=False).rename_axis("pair_status").to_frame("count")
+display(query_counts)
+display(pair_counts)
+display(station_review[["query_id", "from_name", "to_name", "reason"]].drop_duplicates().head(15))
+query_counts.to_csv(COLLECTION_OUT / "query_status_counts.csv", encoding="utf-8-sig")
+pair_counts.to_csv(COLLECTION_OUT / "pair_status_counts.csv", encoding="utf-8-sig")
+print("数据保持有向；未填补未知时刻；尚未对称化，也未计算不可达惩罚。")
+
+
+# 运行后请保存实际运行代码和输出，回传核心代码7、8、9及对应结果截图。
+# 共享目录的CSV可由助手直接读取，不必重复上传全部数据。
+# 若发生报错，回传报错和最后进度；本批不要求重新运行旧阶段A/B。
+# 下一步：根据完整覆盖补查遗漏车站、跨日中转与辅助枢纽，补齐坐标和特殊地区依据，
+#         完成时间矩阵质量审核，再进入MDS、t-SNE、UMAP。
+# AI辅助内容：本TXT及其调用脚本、核验思路；实际修改、理解与验证由你核对后记录。
+# 未确认全部材料齐全并核验完成前，不生成DOCX报告。

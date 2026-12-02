@@ -1,0 +1,119 @@
+# 问题1：剩余5方向的6组定点查询、合并及矩阵验收
+# 适用内核：Python for Data Analysis (pda312)，D:\anaconda\envs\pda312\python.exe。
+# 依赖：标准库、numpy、pandas、requests，全部沿用已有环境，不安装新包。
+# 顺序：核心27 → 核心28 → 核心29，每段粘贴到单独Python单元格。
+# 27和29离线；28最多6次列车请求，另读取官方页面/站名字典/字段脚本各1次，间隔3秒。
+# 不重新查询前三趟拉萨车次，不全面续采119组，不回退旧解析器，不用反向时间或均值填补。
+# 本批围绕5个仍缺方向；海口方向额外比较一个实际到达枢纽，故共6组。
+# 6组此前没有完成过相同日期、相同起终站的查询；程序也检查包括空结果在内的已完成检查点。
+# 原采集快照截止北京时间2026-11-13 21:28:30.987887，超过截止不自动改日期或延长窗口。
+#
+# 已核验到站 → 目标日期/站点：
+# 11月19日09:07到西宁       → 11月19日 西宁→重庆北
+# 11月20日12:03到上海       → 11月20日 上海→杭州东
+# 11月20日08:27到武昌       → 11月20日 武昌→南昌
+# 11月20日08:43到北京西     → 11月20日 北京西→沈阳北
+# 11月20日12:10到长沙       → 11月20日 长沙→海口
+# 11月20日20:13到广州白云   → 11月21日 广州白云→海口
+# 到站的首程来自24已核验的官方日期/累计历时。首程与新查询时刻须实际衔接，不作跨站免费移动。
+# 早期日期的同站车次只帮助选查询站点，绝不复制其运行日期、钟点或历时作为本批新数据。
+# 不能预先承诺6次请求一定补齐；若仍缺失或返回未知时刻，保留实际状态交给助手核对。
+#
+# 完整34节点保留。即便32个国铁接入城市全部有值，也不等于34节点主方案已完成。
+# 澳门接驳、台北惩罚值分支后续集中处理；普通缺失不能借用“不可达”惩罚掩盖。
+# R绘图由助手用指定skill完成；本批不运行降维/聚类、不生成DOCX。
+# 报告正文简写采集与质控，不逐轮堆叠排障截图。
+
+
+# %% 问题1—核心代码27：核验25—26并展示6组有到站依据的查询计划【必须运行并截图】
+# 功能：回放用户J版本的27028条来源/区间记录，确认5个缺失方向，再展示实际到站和拟查日期。
+# 输入：user_stage1j_restored_20261113_162646_869372，前三趟官方时刻、原查询及站名字典。
+# 完整实现：scripts/stage1k_residual.py中的validated_j_records、make_plan和plan_preview。
+# 预计输出：J原始核验True；6组请求、涉及5个缺失方向；已核验到站时间及60分钟后可换乘时间。
+# 预计时间：数秒至十几秒，离线，不发起列车请求。
+# 应截图：本段代码＋6组计划表＋实际到站依据表＋打印值。
+# 保存：data/processed/user_stage1k_plan_*/six_query_plan.csv、actual_arrival_evidence.csv、plan_summary.json。
+import sys, importlib
+from pathlib import Path
+import numpy as np
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage1k_residual, stage1k_matrix
+importlib.reload(stage1k_residual)
+importlib.reload(stage1k_matrix)
+residual_plan = stage1k_residual.plan_preview(actor="user")
+PLAN_K_OUT = Path(residual_plan["output_dir"])
+print("J版本原始回放：", residual_plan["base_j_raw_replay_passed"])
+print("计划查询数/涉及缺失方向数：", residual_plan["total_queries"], residual_plan["affected_missing_directions"])
+display(pd.read_csv(PLAN_K_OUT / "six_query_plan.csv", encoding="utf-8-sig")
+        [["query_id", "date", "from_station", "to_station"]])
+display(pd.read_csv(PLAN_K_OUT / "actual_arrival_evidence.csv", encoding="utf-8-sig")
+        [["query_id", "first_train", "actual_arrival_station", "actual_arrival_at", "ready_at_60min", "requested_date"]])
+print("计划及到站依据目录：", PLAN_K_OUT)
+
+
+# %% 问题1—核心代码28：执行6组定点查询并保留真实来源【必须运行并截图】
+# 功能：查询6组日期/站点，保存原始字节、参数、访问时刻、哈希及固定解析器检查点。
+# 输入：27核验的J版本和6组计划；12306官方现场元数据，不猜测请求接口或字段位置。
+# 完整实现：scripts/stage1k_residual.py中的collect，沿用已核验的parser_v2和SourceClient。
+# 预计时间：网络正常约半分钟至两分钟；结果记录数及缺失状态以真实返回为准，不预设数值。
+# 应截图：本段代码＋6组返回状态表＋已完成/剩余数和错误提示。
+# 保存：data/raw/user_stage1k_*/plan.json、protocol.json、代码快照、sessions原始字节、checkpoints；
+#       data/processed/同名目录/targeted_train_records.csv、targeted_query_quality.csv、cleaning_issues.csv等。
+# 断点：正常中断可复用已完成请求；服务器断开/拒绝或未知格式会停止，不自动重试。
+#       若显示blocking_error，保留全部输出，不删除blocked.json后反复运行，先回传助手。
+residual_collection = stage1k_residual.collect(actor="user", max_queries=6)
+COLLECT_K_OUT = Path(residual_collection["output_dir"])
+display(pd.read_csv(COLLECT_K_OUT / "targeted_query_quality.csv", encoding="utf-8-sig")
+        [["query_id", "date", "from_station", "to_station", "status", "valid_count", "unavailable_count", "unresolved_station_count"]])
+for key in ["total_queries", "completed_queries", "remaining_queries", "train_records", "unavailable_timetable_rows", "unresolved_station_rows", "blocking_error"]:
+    print(f"{key}: {residual_collection[key]}")
+print("查询保存目录：", COLLECT_K_OUT)
+
+
+# %% 问题1—核心代码29：合并来源、验收5个方向和32节点输入矩阵【必须运行并截图】
+# 功能：6组全部成功返回后才合并；检查来源冲突、行程历时守恒与30/60/90分钟门槛单调性。
+# 输入：28的原始响应和检查点、J版本原始/恢复区间，仍保留完整日期、实际站码和车次始发日。
+# 完整实现：scripts/stage1k_matrix.py；时间图使用已核验的stage1d_routes.py。
+# 预计输出：4种覆盖变化、剩余方向、5个拉萨方向的候选历时与换乘；若32节点全部有值才输出对称均值表。
+#           是否达到992/992、具体时长及来源记录数只能由本批真实响应决定。
+# 预计时间：通常15—60秒，纯离线；采集未完成/有阻断错误时只提示，不伪造完整矩阵。
+# 应截图：本段代码＋覆盖表＋5方向汇总和逐段表＋矩阵形状/缺失值/就绪状态；如有数值诊断一并截图。
+# 保存：data/processed/user_stage1k_matrix_*/coverage_before_after.csv、route_pairs.csv、route_legs_with_sources.csv、
+#       five_residual_routes.csv、five_residual_route_legs.csv、raw_directed_time_34.csv、raw_status_34.csv、
+#       core32_directed_minutes.csv、core32_nodes.csv、remaining_core_missing.csv、matrix_acceptance_summary.json。
+#       仅当core32_complete=True，另存core32_symmetric_mean_minutes.csv与core32_matrix_diagnostics.json。
+# 对称化：另存S=(T+T.T)/2，原始有向矩阵保留；不强制消除三角违例和非欧氏性。
+if residual_collection["remaining_queries"] or residual_collection["blocking_error"]:
+    print("6组尚未完整返回或存在阻断错误，先回传28的实际输出；本段未合并，也未声称输入完整。")
+else:
+    matrix_k = stage1k_matrix.run(actor="user")
+    MATRIX_K_OUT = Path(matrix_k["output_dir"])
+    display(pd.read_csv(MATRIX_K_OUT / "coverage_before_after.csv", encoding="utf-8-sig"))
+    display(pd.read_csv(MATRIX_K_OUT / "five_residual_routes.csv", encoding="utf-8-sig")
+            [["from_city", "to_city", "time_min", "running_min", "wait_min", "transfers", "first_departure", "final_arrival"]])
+    display(pd.read_csv(MATRIX_K_OUT / "five_residual_route_legs.csv", encoding="utf-8-sig")
+            [["to_node", "train_code", "from_name", "to_name", "departure_at", "arrival_at", "wait_before_min"]])
+    raw_k = pd.read_csv(MATRIX_K_OUT / "raw_directed_time_34.csv", index_col=0, encoding="utf-8-sig")
+    assert raw_k.shape == (34, 34) and list(raw_k.index) == list(raw_k.columns)
+    assert np.allclose(np.diag(raw_k.to_numpy(dtype=float)), 0)
+    print("34节点形状：", raw_k.shape, "；未定单元格：", int(raw_k.isna().sum().sum()))
+    for key in ["source_conflicts", "threshold_monotonicity_passed", "core32_complete", "core32_algorithm_input_ready", "full34_algorithm_ready", "penalties_applied", "imputation_applied"]:
+        print(f"{key}: {matrix_k[key]}")
+    if matrix_k["core32_complete"]:
+        import json
+        diagnostics_k = json.loads((MATRIX_K_OUT / "core32_matrix_diagnostics.json").read_text(encoding="utf-8"))
+        print("32节点输入诊断：", {k:diagnostics_k[k] for k in ["finite", "nonnegative", "zero_diagonal", "symmetric_after_mean", "triangle_inequality_violations_ordered_triples", "gram_negative_eigenvalues"]})
+    else:
+        display(pd.read_csv(MATRIX_K_OUT / "remaining_core_missing.csv", encoding="utf-8-sig")[["from_city", "to_city", "status"]])
+    print("矩阵验收目录：", MATRIX_K_OUT)
+    print("32节点分支不替代34节点主方案；澳门接驳和台北惩罚分支后续集中处理。")
+
+
+# 回传27、28、29的实际代码和输出截图；若28暂停，则先回传27、28，不自行修改日期或删除阻断标记。
+# 当32节点全部有值时，仅说明当前已观测时刻表模型的输入完整，不是全国完整时刻表最优性的证明。
+# 全34节点主方案仍保留原始缺失标记，普通缺失不赋不可达惩罚，R绘图及最终DOCX继续由助手按约定处理。

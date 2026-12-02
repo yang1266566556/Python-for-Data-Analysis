@@ -1,0 +1,128 @@
+# 问题1：继续完成澳门接入、台北结构不可达及惩罚值分支
+# 适用：Python for Data Analysis (pda312)，D:\anaconda\envs\pda312\python.exe。
+# 依赖：标准库、numpy、pandas、requests，沿用已有环境，不安装新包。
+# 顺序：核心30 → 核心31 → 核心32，分别粘贴到3个Python单元格。
+# 30/32离线；31最多5组新的铁路接入查询，另读取官方元数据3次，3秒间隔，无自动重试。
+# 不重跑28/29，不重复之前6组，不全面续采119组；原32节点主情景已经完成。
+# 原采集快照截止北京时间2026-11-13 21:28:30.987887，超过截止不改时间戳继续混采。
+#
+# 澳门的明确方案（沿用你已同意的邻近铁路枢纽加接驳处理）：
+# - N33仍为澳门，具体端点取澳门关闸侧；国铁接入站另列为珠海站，二者绝不合并成一个车站。
+# - 模式标为“铁路+步行及通关”，不称为纯铁路，也不代表澳门市区所有地点的门到门时间。
+# - 接驳合计30/60/90分钟是研究假设，主情景60分钟，非实测、非官方最低要求或保证时间。
+# - 官方关闸/拱北开放时间06:00至次日01:00。代码保守要求整个接驳区间位于开放时段。
+# - 到站后遇关闭时间，要等到下次开放，等待另列入总历时；不能直接在半夜“穿过”口岸。
+# - 国铁段保持实际站码、完整日期和同站换乘60分钟门槛，不允许广州白云/广州南等跨站免费互通。
+# - 横琴曾为接入备选，不是已经固定的澳门节点。本方案用珠海站和关闸，借用枢纽和澳门节点分别标注。
+#
+# 台北的明确方案：
+# - N34台北保留；根据课程规定及官方跨海铁路规划佐证，铁路结构不可达，66个有向单元格有独立掩码。
+# - 原始矩阵用Inf标明结构不可达；算法副本才用P=alpha*T_ref，alpha取2、5、10。
+# - T_ref来自已核验32节点有向矩阵的最大有限时间，不把假设接驳时长冒称观测。
+# - 不采集不存在的台北直通铁路车次，不把航班/客船当铁路，也不拿台北惩罚填澳门或普通缺失。
+# - 接驳3情景×惩罚3量级最多生成9组34节点矩阵，并保留剔除台北的33节点对照及32节点原对照。
+#
+# 官方依据（完整登记于evidence/special_region_sources_20261113/source_registry.json）：
+# 澳门关闸及开放时间：https://www.macaotourism.gov.mo/zh-hans/sightseeing/other-attractions/border-gate-portas-do-cerco
+# 澳门海关口岸时间：https://www.customs.gov.mo/gb/notice_passengers_item4.html
+# 步行城轨接驳空间关系（旧资料，不把其5分钟当全程通关时间）：
+# https://www.dsedt.gov.mo/public/docs/EAD_CIYE_ECIYEC/tc/youth_entrepreneur_hub_tc.pdf
+# 2026年官方台北高铁规划佐证：https://jtj.wuhan.gov.cn/jtzx/zwdt/202603/t20260327_2746148.shtml
+# 仅有规划不等于已运营；台北结构不可达的主规则来自你提供的课程任务。
+#
+# 重要：5组是否能补足澳门所有方向，必须看真实结果。若仍缺铁路衔接，保持缺失并显示方向。
+# 只有33节点全部有限时，该接驳情景才允许生成含台北惩罚的完整34节点算法矩阵。
+# 本批不运行降维/聚类；R绘图仍由助手使用指定skill完成，DOCX仍须全部材料核验后由你明确确认。
+# 报告只呈最终数据、来源、口径与质量结果，不写补采、断网检查和排障经过。
+
+
+# %% 问题1—核心代码30：澳门接驳定义、台北掩码与三种惩罚参数【必须运行并截图】
+# 功能：复核已完成32节点来源，固定特殊地区口径，输出5组铁路接入计划和台北66格结构不可达掩码。
+# 输入：已核验K矩阵user_stage1k_matrix_20261113_171823_241363、原始来源、特殊地区官方资料清单。
+# 完整实现：scripts/stage1l_access.py中的base_records、access_plan、preview。
+# 预计输出：5组新请求；台北结构不可达66格；澳门尚需建立64个有向关系；惩罚alpha=2/5/10。
+# 运行时间：数秒至十几秒，纯离线。
+# 应截图：本段代码＋5组计划＋惩罚参数表＋打印值。
+# 保存：data/processed/user_stage1l_plan_*/macao_access_query_plan.csv、taipei_structural_unreachable_mask.csv、
+#       taipei_penalty_plan.csv、special_region_protocol.json、plan_summary.json。
+import sys, importlib
+from pathlib import Path
+import numpy as np
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage1l_access, stage1l_matrix
+importlib.reload(stage1l_access)
+importlib.reload(stage1l_matrix)
+special_plan = stage1l_access.preview(actor="user")
+SPECIAL_PLAN_OUT = Path(special_plan["output_dir"])
+display(pd.read_csv(SPECIAL_PLAN_OUT / "macao_access_query_plan.csv", encoding="utf-8-sig")
+        [["query_id", "date", "from_station", "to_station"]])
+display(pd.read_csv(SPECIAL_PLAN_OUT / "taipei_penalty_plan.csv", encoding="utf-8-sig"))
+print("澳门待建关系：", special_plan["remaining_macao_directed_cells"], "；台北结构不可达：", special_plan["taipei_structural_cells"])
+print("接驳情景：30/60/90分钟，均为假设，非实测；主情景60分钟。")
+print("方案及掩码目录：", SPECIAL_PLAN_OUT)
+
+
+# %% 问题1—核心代码31：补充澳门邻近铁路接入的5组真实时刻【必须运行并截图】
+# 功能：查询11月18日珠海→广州南，以及19—22日广州南→珠海；保留实际车站和完整日期。
+# 原因：18日广州南→珠海已在主采保存，无需重复；反方向及长途到达后的日期需要真实来源。
+# 输入：30的5组计划；现场12306页面、字典、字段脚本；不查询“澳门站”，不把接驳假设写进列车记录。
+# 完整实现：scripts/stage1l_access.py中的collect，沿用固定parser_v2和已验证的30/45秒超时客户端。
+# 预计时间：网络正常半分钟至几分钟；列车数量和状态以实际返回为准。
+# 应截图：本段代码＋5组质量表＋完成/剩余数、未知时刻和阻断提示。
+# 保存：data/raw/user_stage1l_access_*/参数、协议、原始字节/哈希、代码快照和检查点；
+#       data/processed/同名目录/targeted_train_records.csv、targeted_query_quality.csv、cleaning_issues.csv等。
+# 发生网络/拒绝/未知字段即停止，不自动重试。保留提示回传，不删除blocked.json。
+access_collection = stage1l_access.collect(actor="user")
+ACCESS_OUT = Path(access_collection["output_dir"])
+display(pd.read_csv(ACCESS_OUT / "targeted_query_quality.csv", encoding="utf-8-sig")
+        [["query_id", "date", "from_station", "to_station", "status", "valid_count", "unavailable_count", "unresolved_station_count"]])
+for key in ["completed_queries", "remaining_queries", "train_records", "unavailable_timetable_rows", "unresolved_station_rows", "blocking_error"]:
+    print(f"{key}: {access_collection[key]}")
+print("接入来源目录：", ACCESS_OUT)
+
+
+# %% 问题1—核心代码32：澳门接驳情景、台北惩罚矩阵与33节点对照【必须运行并截图】
+# 功能：检查来源和口岸时段，重算33节点铁路加接驳行程；仅在无普通缺失时对台北掩码赋惩罚。
+# 输入：31的实际响应、原27535条来源/区间记录、澳门接驳假设、关闸开放时间、台北结构掩码。
+# 完整实现：scripts/stage1l_matrix.py，保留原始有向时间；对称表另存S=(T+T.T)/2。
+# 预计输出：各接驳情景的33节点覆盖、9组矩阵状态及惩罚数值，或仍缺的澳门方向。
+# 运行时间：通常数十秒，离线；未完成采集或有阻断时不合并。
+# 应截图：本段代码＋覆盖表＋矩阵目录表＋澳门方向示例/剩余缺失表＋就绪与假设状态。
+# 保存：data/processed/user_stage1l_special_*/special_region_coverage.csv、matrix_input_catalog.csv、
+#       raw34_access_*.csv、status34_access_*.csv、directed33_access_*.csv、澳门行程及逐段来源、
+#       taipei_structural_unreachable_mask.csv、ordinary_missing_pairs.csv、special_region_matrix_summary.json。
+#       接驳情景完整时另存symmetric33_access_*.csv及alpha=2/5/10的34节点有向/对称算法副本。
+# 原始Inf只表示台北结构不可达；普通缺失仍是空值；算法惩罚值不是实际通行分钟数。
+# 若仍有缺失，不将其改成不可达或用惩罚硬凑34节点完整。
+if access_collection["remaining_queries"] or access_collection["blocking_error"]:
+    print("接入采集尚未完整返回或存在阻断，请先回传31实际输出；未构建完整34节点矩阵。")
+else:
+    special_result = stage1l_matrix.run(actor="user")
+    SPECIAL_OUT = Path(special_result["output_dir"])
+    display(pd.read_csv(SPECIAL_OUT / "special_region_coverage.csv", encoding="utf-8-sig"))
+    display(pd.read_csv(SPECIAL_OUT / "matrix_input_catalog.csv", encoding="utf-8-sig")
+            [["matrix_id", "penalty_min", "algorithm_ready", "ordinary_missing_cells", "penalty_cells", "penalty_share_of_pairwise_sum"]])
+    macao_routes = pd.read_csv(SPECIAL_OUT / "macao_route_scenarios.csv", encoding="utf-8-sig")
+    display(macao_routes.loc[macao_routes["access_assumption_min"].eq(60) &
+                             (macao_routes["from_node"].eq("N33") | macao_routes["to_node"].eq("N33")),
+                             ["from_city", "to_city", "time_min", "rail_running_min", "rail_wait_min", "access_min", "port_closed_wait_min", "status"]].head(10))
+    ordinary_missing = pd.read_csv(SPECIAL_OUT / "ordinary_missing_pairs.csv", encoding="utf-8-sig")
+    if not ordinary_missing.empty:
+        display(ordinary_missing.loc[ordinary_missing["access_assumption_min"].eq(60), ["from_city", "to_city", "status"]])
+    for key in ["source_conflicts", "full34_algorithm_ready", "structural_taipei_cells", "generated_full34_matrices",
+                "ordinary_missing_never_penalized", "access_time_is_assumed_not_measured", "port_hours_checked"]:
+        print(f"{key}: {special_result[key]}")
+    print("特殊地区及矩阵目录：", SPECIAL_OUT)
+    print("就绪只指时间矩阵输入；尚未执行降维/聚类，也不代表整个作业完成。")
+
+
+# 请按30→31→32运行并回传实际代码/结果截图；若31暂停，先回传30/31。
+# 只有full34_algorithm_ready=True才说明60分钟接驳主情景的完整34节点算法输入已生成。
+# 原32节点结果保留；33节点作为剔除台北的对照；34节点惩罚敏感性后续在降维/聚类中实际比较。
+# 澳门接驳是假设，台北惩罚是算法参数，这两者必须在最终图表标明，不能伪装成真实铁路时长。
+# 报告不写补采、断网和排障经过，只呈现最终数据、口径、来源及必要质量结果。

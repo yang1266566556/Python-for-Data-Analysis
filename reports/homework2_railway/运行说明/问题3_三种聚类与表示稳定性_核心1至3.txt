@@ -1,0 +1,136 @@
+# 问题3：三种聚类机制、原始距离/嵌入对照及稳定性
+# 适用：pda312，D:\anaconda\envs\pda312\python.exe。
+# 运行顺序：问题3—核心1 → 核心2 → 核心3；每段均自带完整导入。
+# 完全离线，沿用numpy/pandas/scipy/scikit-learn，不安装新包，不重新采集或训练降维。
+# 问题2的12组地理对齐、404行对齐坐标及528城市对已经由助手从保存文件复核通过。
+# R绘图仍由助手完成。本TXT只生成真实聚类数值、参数、归属和质量表，不生成Python图片。
+#
+# 三种机制：
+# 1. HAC_average：平均链接层次聚类，metric=precomputed，k=3/4/5；不对一般铁路距离使用Ward。
+# 2. PAM：k-medoids，随机选择互异初始中心，再穷举最佳单中心交换，k=3/4/5。
+#    这是透明的PAM式SWAP实现，未使用经典的确定性BUILD初始化；不是FastPAM，也不声称全局最优。
+#    代表k=4采用seed=0/42/2026；保存实际目标函数轨迹、交换次数、中心城市和终止状态。
+# 3. DBSCAN：metric=precomputed；eps按每份表示的第3个其他点距离的10/25/50/75/90分位数设置。
+#    eps比较时min_samples=4（含自身）；在中位eps处另比较min_samples=3/4/5。
+#    单一簇、全部噪声或评分不适用都保留，不人为改标签或填写0来使结果好看。
+#
+# 输入与实验规模：
+# - 12份原始距离情景：9份34节点接驳/惩罚组合，另有3份无台北33节点对照。
+# - 22份已保存二维表示：2份MDS；t-SNE/UMAP各10份，包含参数及投影随机种子对照。
+# - 合计34种“输入表示”，不是新增34个城市；主参数实验使用其中8种，其余只运行固定代表聚类。
+# - 去重后198个聚类配置：HAC 50、PAM 66、DBSCAN 82；不等于198次降维。
+# - 固定代表设置为k=4、PAMseed42、DBSCAN中位eps/min_samples4，不按分数自动选胜者。
+#
+# 距离与评分口径：
+# - 每种输入除以自身正上三角距离中位数；聚类距离与eps为相对中位数的无量纲数值。
+# - 原始铁路矩阵仍是预计算差异度；绝不将它的每一行当作普通特征。
+# - 对二维表示，先计算真实二维坐标的欧氏距离，再按同一中位数缩放坐标/距离。
+# - silhouette_input：聚类当前输入距离上的轮廓系数。
+# - silhouette_original_rail：同一组标签、同一批保留节点在对应原始铁路距离上的轮廓系数。
+# - DBSCAN的评分排除噪声，同时报告噪声数和保留比例；不能靠排除大量节点后得到的高分排名。
+# - Calinski-Harabasz和Davies-Bouldin只对实际二维欧氏坐标计算；原始铁路距离行保持NA。
+# - NaN/空白加明确状态表示“不适用/不可计算”，不是运行失败，不补成0。
+# - 簇号只是标签，不是等级；含台北大惩罚的结果需要结合剔除台北、不同alpha和接驳情景解释。
+#
+# 稳定性与表示影响：
+# - PAM随机种子波动与t-SNE/UMAP投影种子波动分开控制。
+# - 保存聚类参数邻域、原始距离/嵌入、投影参数/种子、接驳和惩罚情景的ARI/NMI对照。
+# - 包含噪声时同时给“噪声作为一个标签”和“双方共同非噪声节点”两种口径，报告共同保留比例。
+# - 全部噪声的两个划分可能ARI=1，但会标为平凡划分；不能称为有意义的稳定聚类。
+# - 耗时仅描述本机小样本；不要根据秒级差异宣称普遍效率优势。
+#
+# 通常数分钟，受本机速度影响。核心2中间198行进度无需逐行截图；截代码及末尾汇总即可。
+# 核心2中断后只重跑核心2可以续接，不必重复核心1另建计划。
+# 结果回传后，助手核验并制作R聚类图、参数图和地理对照图，再结合外部资料讨论解释与建议。
+# 现在不开始DOCX；不得仅凭聚类图直接决定铁路建设或声称经济因果。
+#
+# 方法参考（原始实现/主要说明）：
+# https://scikit-learn.org/stable/modules/clustering.html
+# https://scikit-learn.org/stable/modules/generated/sklearn.metrics.silhouette_score.html
+# https://arxiv.org/abs/1810.05691 （PAM/SWAP方法背景；本代码未实现该论文的加速版本）
+
+
+# %% 问题3—核心代码1：核验前序结果并冻结聚类实验表【必须运行并截图】
+# 功能：核验问题2数据，冻结34种距离/坐标表示与198个聚类配置，保存版本和哈希。
+# 输入：已核验的原始时间矩阵、问题2二维坐标、地理参考；不拟合任何聚类。通常数秒。
+# 输出：data/analysis/user_stage3_cluster_plan_*/plan.json、cluster_plan.csv、representation_inventory.csv及输入副本。
+# 应截图：本段代码、34种表示/198配置/三算法数量、按表示与节点数分组的表。
+import sys, importlib
+from pathlib import Path
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage3_algorithms, stage3_clustering
+importlib.reload(stage3_algorithms)
+importlib.reload(stage3_clustering)
+plan = stage3_clustering.prepare(actor="user")
+for key in ["representations", "main_parameter_representations", "unique_cluster_runs", "algorithm_counts", "representative_partitions", "output_dir"]:
+    print(f"{key}: {plan[key]}")
+representation_table = pd.read_csv(Path(plan["output_dir"]) / "representation_inventory.csv", encoding="utf-8-sig")
+display(representation_table.groupby(["family", "node_count"]).size().rename("representation_count").to_frame())
+print("只生成计划，尚未执行聚类。继续核心2。")
+
+
+# %% 问题3—核心代码2：执行三种聚类及参数/表示对照【必须运行并保留关键输出】
+# 功能：执行198个用户实际聚类配置，逐次保存真实标签、评分、参数、中心/树/核心点信息和耗时。
+# 输入：核心1冻结的计划；不重新训练任何降维。
+# 输出：data/analysis/user_stage3_clustering_*/每次labels.csv、metrics.json、cluster_metrics.csv、cluster_summary.json。
+# 应截图：本段代码＋最后几行和汇总即可；无需截满全部进度。
+import sys, importlib
+from pathlib import Path
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage3_algorithms, stage3_clustering
+importlib.reload(stage3_algorithms)
+importlib.reload(stage3_clustering)
+clustering = stage3_clustering.run(actor="user")
+for key in ["completed_runs", "expected_runs", "unavailable_silhouette_runs", "numeric_clustering_runs_complete", "verification_and_stability_summary_complete", "output_dir"]:
+    print(f"{key}: {clustering[key]}")
+print("聚类拟合已完成；继续核心3复核。不可计算的评分保留状态，不视为失败。")
+
+
+# %% 问题3—核心代码3：复核标签与评分，汇总划分稳定性【必须运行并截图】
+# 功能：检查全部标签/参数/哈希，重算评分，核验PAM交换局部最优；生成城市归属和ARI/NMI对照表。
+# 输入：核心2保存结果。通常数秒至几十秒；不重新拟合。
+# 输出：同一目录内cluster_verification.json、representative_cluster_quality.csv、representative_city_assignments.csv、
+#       partition_stability.csv、representation_comparison.csv。
+# 应截图：本段代码、原始距离6行代表结果、33节点嵌入9行对照、PAM两行种子汇总及最终核验状态。
+# 不用截图完整198行评分或所有城市归属；助手会从保存文件读取核验。
+import sys, importlib
+from pathlib import Path
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage3_algorithms, stage3_clustering
+importlib.reload(stage3_algorithms)
+importlib.reload(stage3_clustering)
+verified = stage3_clustering.verify_and_summarize()
+CLUSTER_OUT = Path(verified["output_dir"])
+quality = pd.read_csv(CLUSTER_OUT / "representative_cluster_quality.csv", encoding="utf-8-sig")
+metrics = pd.read_csv(CLUSTER_OUT / "cluster_metrics.csv", encoding="utf-8-sig")
+stability = pd.read_csv(CLUSTER_OUT / "partition_stability.csv", encoding="utf-8-sig")
+plan_dir, _, _, _ = stage3_clustering.current_cluster_plan()
+representations = pd.read_csv(plan_dir / "representation_inventory.csv", encoding="utf-8-sig")
+main_ids = ["access_60_alpha_5_n34", "access_60_n33"]
+with pd.option_context("display.max_columns", None, "display.width", 200, "display.precision", 5):
+    display(quality.loc[quality["family"].eq("rail_time") & quality["dataset_id"].isin(main_ids),
+                       ["dataset_id", "algorithm", "n_clusters", "n_noise", "assigned_fraction", "silhouette_input", "silhouette_original_rail", "silhouette_status"]])
+    embedding_ids = representations.loc[representations["main_parameter_input"].eq(True) & representations["dataset_id"].eq("access_60_n33") & ~representations["family"].eq("rail_time"), "representation_id"]
+    display(quality.loc[quality["representation_id"].isin(embedding_ids),
+                       ["family", "algorithm", "n_clusters", "n_noise", "silhouette_input", "silhouette_original_rail", "calinski_harabasz", "davies_bouldin"]])
+    pam_runs = metrics.loc[metrics["family"].eq("rail_time") & metrics["dataset_id"].isin(main_ids) & metrics["tags"].str.contains("PAM_seed")]
+    lookup = pam_runs.set_index("run_id")["dataset_id"]
+    pam_stability = stability.loc[stability["comparison"].eq("PAM_seed") & stability["run_a"].isin(lookup.index)].copy()
+    pam_stability["dataset_id"] = pam_stability["run_a"].map(lookup)
+    display(pam_stability.groupby("dataset_id").agg(seed_pairs=("run_a", "size"),
+             mean_ARI=("ari_common_assigned", "mean"), min_ARI=("ari_common_assigned", "min"), mean_NMI=("nmi_common_assigned", "mean")))
+print("本批聚类核验：", verified)
+print("回传核心1、2、3的代码及关键汇总；助手核对后制作R图并协助解释，不自动按一个分数选最终方案。")

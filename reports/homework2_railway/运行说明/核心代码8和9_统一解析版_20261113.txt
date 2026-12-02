@@ -1,0 +1,73 @@
+# 本文件替换之前所有“核心代码8”的旧入口。核心代码7成功，不用重跑。
+# 适用内核：Python for Data Analysis (pda312)，Python 3.12。
+# 依赖：标准库、requests、pandas；不安装新依赖。
+# 建议先重启内核，然后把核心代码8整段粘贴到一个单元格运行；本段自行加载全部依赖。
+# 不需要先运行旧辅助代码，不调用stage1c_collect.collect，也不依赖临时切换解析函数。
+# 原因：旧采集入口和临时修复入口的解析规则不一致，导致N07_N06导出核验失败。
+# 修复：v2将解析版本固定在代码和检查点中，采集、复核、导出均调用同一函数。
+# 旧原始数据及报错目录保留。675组离线复核通过，17914条有效记录，剩320组未采集。
+# 其中5条站码未核实、19条时刻未知均保留缺失标记，不计入有效时间，不猜测车站。
+# 助手只重放了已保存数据，下面320组的新查询仍由你运行。
+
+
+# %% 问题1—核心代码8：固定解析版本的断点续采【必须运行并截图】
+# 功能：自行定义路径和加载模块，续采余下320组；每组保存进度，统一解析和导出。
+# 输入：已迁移至v2的原始响应、检查点；config/stage1c_collection_v20261118.json。
+# 完整实现：scripts/stage1c_parser_v2.py、stage1c_collect_v2.py、stage1c_resume_v2.py。
+# 预计输出：采集目录、从第676组起的进度、完成/剩余组数、有效记录及缺失汇总。
+# 应截图：本段代码和最终汇总。代码较长时分图，保留“问题1—核心代码8”标记。
+# 保存文件：data/raw/user_stage1c_v2_*/新增原始响应和检查点；
+#           data/processed/同名目录/collection_summary.json、train_records.csv、
+#           query_quality.csv、unresolved_station_records.csv、cleaning_issues.csv等。
+# 耗时：320组至少约16分钟，网络慢时更久。只运行一个任务。
+# 注意：查询日仍是11月18日。原快照跨度上限48小时从11月11日21:28计起，
+#       因而请在11月13日21:28前完成本次续采；若过期，回传提示，不改时间戳绕过限制。
+import sys, importlib
+from pathlib import Path
+import pandas as pd
+from IPython.display import display
+
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage1_collect, stage1c_parser_v2, stage1c_collect_v2, stage1c_resume_v2
+for module in (stage1_collect, stage1c_parser_v2, stage1c_collect_v2, stage1c_resume_v2):
+    importlib.reload(module)
+
+MAX_QUERIES = 995  # 实际只请求剩余部分；可改100先采一批，再运行本段续采
+collection = stage1c_resume_v2.collect(max_queries=MAX_QUERIES)
+COLLECTION_OUT = Path(collection["output_dir"])
+for key in ["query_date", "parser_version", "completed_queries", "remaining_queries", "train_records",
+            "unavailable_timetable_records", "unresolved_station_record_count", "blocking_error"]:
+    print(f"{key}: {collection[key]}")
+print("保存位置：", COLLECTION_OUT)
+print("matrix_ready:", collection["matrix_ready"], "（直达查询表还需中转及站点覆盖核验）")
+
+
+# %% 问题1—核心代码9：覆盖与缺失检查【必须运行并截图】
+# 顺序：核心代码8正常返回后运行本段；它沿用上段的COLLECTION_OUT。
+# 功能：汇总全部995组查询状态、检查34节点城市对表，并统计隔离的站码记录。
+# 输入：query_quality.csv、direct_screen_34x34_long.csv、unresolved_station_records.csv。
+# 预计输出：状态计数、站码待核验数；完成采集时remaining_queries应为0。
+# 应截图：本段代码及三项表格输出。
+# 保存文件：query_status_counts.csv、pair_status_counts.csv；原始细表保持原样。
+# 说明：空直达响应、时刻未知、站码未核实均按各自状态保留，不视作真实不可达。
+quality = pd.read_csv(COLLECTION_OUT / "query_quality.csv", encoding="utf-8-sig")
+direct = pd.read_csv(COLLECTION_OUT / "direct_screen_34x34_long.csv", encoding="utf-8-sig")
+unresolved = pd.read_csv(COLLECTION_OUT / "unresolved_station_records.csv", encoding="utf-8-sig")
+assert len(direct) == 34 * 34
+assert direct.loc[direct["from_node"] == direct["to_node"], "observed_direct_min_minutes"].eq(0).all()
+query_counts = quality["status"].value_counts(dropna=False).rename_axis("query_status").to_frame("count")
+pair_counts = direct["status"].value_counts(dropna=False).rename_axis("pair_status").to_frame("count")
+display(query_counts)
+display(pair_counts)
+display(unresolved[["query_id", "raw_row_index"]])
+query_counts.to_csv(COLLECTION_OUT / "query_status_counts.csv", encoding="utf-8-sig")
+pair_counts.to_csv(COLLECTION_OUT / "pair_status_counts.csv", encoding="utf-8-sig")
+print("剩余请求：", collection["remaining_queries"], "；站码待核验记录：", len(unresolved))
+
+
+# 回传本文件核心代码8、9及其实际输出截图即可，保留核心代码7已有成功截图。
+# 如出现新blocking_error，回传错误与最后进度，不重新用旧入口或删除暂停标记。
+# 后续还要核验中转、候选站点、坐标及特殊地区连接，再构建降维用时间矩阵。

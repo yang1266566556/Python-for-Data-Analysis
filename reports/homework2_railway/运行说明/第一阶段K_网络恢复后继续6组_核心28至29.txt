@@ -1,0 +1,96 @@
+# 问题1：网络诊断通过后，继续原6组查询和矩阵验收
+# 适用内核：Python for Data Analysis (pda312)，D:\anaconda\envs\pda312\python.exe。
+# 仅运行本TXT的28 → 29；不重跑27、旧28/29或网络诊断，不删除任何失败文件。
+# 依赖：标准库、numpy、pandas、requests，沿用环境，不安装或修改网络配置。
+#
+# 已核验：你在同一解释器的17:10诊断中DNS、TCP、TLS均通过；官方查询首页HTTP200。
+# 你已说明浏览器能正常打开。说明诊断时可访问，但不能据此确定此前超时原因或保证后续请求成功。
+# 现可作一次明确的手动恢复：原6组计划、原查询日期、3秒间隔和固定解析器保持不变。
+# 最多6次列车查询，另读取页面/站名字典/字段脚本各1次；没有自动HTTP重试。
+# 连接/读取上限保持30/45秒，不再延长；TLS证书验证保持开启，不切换代理或域名绕过。
+#
+# 两个旧失败目录及其代码快照、blocked.json、marker原样保留。
+# 新目录为user_stage1k_recovered_*，新marker是evidence/stage1k_recovered_current_job.json。
+# 公共辅助模块只增加了显式的恢复分支参数，不使用全局猴子补丁，也不清空旧状态。
+# 本批记录网络诊断文件与哈希作为恢复依据，网络诊断本身不当作铁路数据。
+# 原48小时快照截止仍为北京时间2026-11-13 21:28:30.987887，不静默延长。
+# 恢复依据要求近1小时内诊断通过；若提示诊断过期，保留提示回传，不自行改时间或路径。
+# 如果再次超时、拒绝或出现未知记录，停止并回传，不反复重跑或删除阻断文件。
+# 正常中断可复用已完成请求；全部完成后再次运行会复用本恢复分支的响应。
+#
+# 本次网络排障是辅助过程，不需逐轮纳入报告正文，不增加新的作业核心编号。
+# R绘图仍由助手用指定skill完成；未开始降维、聚类或DOCX构建。
+
+
+# %% 问题1—核心代码28：网络诊断通过后的6组恢复执行版【运行并保留实际输出】
+# 功能：核验两次失败均为0列车检查点、诊断HTTP200及版本一致，建立独立恢复分支查询原6组。
+# 输入：原6组计划、J版本、两次失败记录、network_check_20261113_171026_410500诊断结果。
+# 完整实现：scripts/stage1k_manual_retry.py中的recovery_review、collect_recovered。
+# 预计输出：网络恢复依据True、此前两分支列车请求均0、本次6组真实状态或实际错误。
+# 时间：网络正常通常半分钟至几分钟；等待上限按每个请求应用，不是整批总上限。
+# 应保留：本段代码＋6组质量表＋完成/剩余数和blocking_error；无需另截旧失败排障过程供报告。
+# 保存：data/raw/user_stage1k_recovered_*/原始响应、参数/时间/哈希、检查点、代码快照和network_recovery_review.json；
+#       data/processed/同名目录/targeted_query_quality.csv、targeted_train_records.csv等。
+import sys, importlib
+from pathlib import Path
+import numpy as np
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage1k_manual_retry
+importlib.reload(stage1k_manual_retry)
+network_review = stage1k_manual_retry.recovery_review()
+print("官方首页已收到HTTP200：", network_review["official_page_http200"])
+print("网络诊断完成时间：", network_review["diagnostic_finished_at"])
+print("原两分支已完成列车请求：", network_review["old_completed_train_queries"], network_review["second_completed_train_queries"])
+recovered_collection = stage1k_manual_retry.collect_recovered(actor="user")
+RECOVERED_OUT = Path(recovered_collection["output_dir"])
+display(pd.read_csv(RECOVERED_OUT / "targeted_query_quality.csv", encoding="utf-8-sig")
+        [["query_id", "date", "from_station", "to_station", "status", "valid_count", "unavailable_count", "unresolved_station_count"]])
+for key in ["completed_queries", "remaining_queries", "train_records", "unavailable_timetable_rows", "unresolved_station_rows", "blocking_error"]:
+    print(f"{key}: {recovered_collection[key]}")
+print("网络恢复分支保存目录：", RECOVERED_OUT)
+
+
+# %% 问题1—核心代码29：恢复分支的来源合并与矩阵验收【完成6组后运行并截图】
+# 功能：仅在本分支6组全部返回且没有阻断时合并，逐段核对日期/站码和等待，重算4种情景。
+# 输入：本TXT的28保存的6组原始响应及J数据；明确使用新恢复分支，不读取旧失败分支作新数据。
+# 完整实现：stage1k_manual_retry.analyze_recovered及stage1k_matrix.evaluate。
+# 预计输出：实际覆盖率和5个方向行程；只有32节点全部有限时才生成对称均值表，34节点继续保留。
+# 运行时间：通常15—60秒，纯离线；未完成时只提示，不合并、不虚报矩阵完整。
+# 应截图：本段代码＋覆盖率表＋5方向汇总/逐段表＋矩阵形状、缺失值和就绪状态。
+# 保存：data/processed/user_stage1k_matrix_*/matrix_acceptance_summary.json、coverage_before_after.csv、
+#       five_residual_routes.csv、five_residual_route_legs.csv、raw_directed_time_34.csv、raw_status_34.csv、
+#       core32_directed_minutes.csv，及有条件生成的core32_symmetric_mean_minutes.csv、core32_matrix_diagnostics.json。
+if recovered_collection["remaining_queries"] or recovered_collection["blocking_error"]:
+    print("恢复分支尚未完成或再次暂停，先回传28输出；本段未合并，也未声称输入完整。")
+else:
+    recovered_matrix = stage1k_manual_retry.analyze_recovered(actor="user")
+    RECOVERED_MATRIX_OUT = Path(recovered_matrix["output_dir"])
+    display(pd.read_csv(RECOVERED_MATRIX_OUT / "coverage_before_after.csv", encoding="utf-8-sig"))
+    display(pd.read_csv(RECOVERED_MATRIX_OUT / "five_residual_routes.csv", encoding="utf-8-sig")
+            [["from_city", "to_city", "time_min", "running_min", "wait_min", "transfers", "first_departure", "final_arrival"]])
+    display(pd.read_csv(RECOVERED_MATRIX_OUT / "five_residual_route_legs.csv", encoding="utf-8-sig")
+            [["to_node", "train_code", "from_name", "to_name", "departure_at", "arrival_at", "wait_before_min"]])
+    raw_recovered = pd.read_csv(RECOVERED_MATRIX_OUT / "raw_directed_time_34.csv", index_col=0, encoding="utf-8-sig")
+    assert raw_recovered.shape == (34, 34) and list(raw_recovered.index) == list(raw_recovered.columns)
+    assert np.allclose(np.diag(raw_recovered.to_numpy(dtype=float)), 0)
+    print("34节点形状：", raw_recovered.shape, "；未定单元格：", int(raw_recovered.isna().sum().sum()))
+    for key in ["source_conflicts", "threshold_monotonicity_passed", "core32_complete", "core32_algorithm_input_ready", "full34_algorithm_ready", "penalties_applied", "imputation_applied"]:
+        print(f"{key}: {recovered_matrix[key]}")
+    if recovered_matrix["core32_complete"]:
+        import json
+        d_recovered = json.loads((RECOVERED_MATRIX_OUT / "core32_matrix_diagnostics.json").read_text(encoding="utf-8"))
+        print("32节点输入诊断：", {k:d_recovered[k] for k in ["finite", "nonnegative", "zero_diagonal", "symmetric_after_mean", "triangle_inequality_violations_ordered_triples", "gram_negative_eigenvalues"]})
+    else:
+        display(pd.read_csv(RECOVERED_MATRIX_OUT / "remaining_core_missing.csv", encoding="utf-8-sig")[["from_city", "to_city", "status"]])
+    print("矩阵验收目录：", RECOVERED_MATRIX_OUT)
+    print("32节点分支不替代34节点主方案；澳门接驳和台北惩罚分支仍需单独处理。")
+
+
+# 只运行本TXT的28和29；原6组范围未扩展，不复制其他日期班次或反向时间。
+# 即使32节点达到992/992，也只是当前已观测时刻表的输入完整，不等于34节点主方案全部完成。
+# 回传本恢复版28和29的实际输出截图；若28再次暂停，先回传错误，不继续重复采集。

@@ -1,0 +1,131 @@
+# 问题1：11月14日独立补充版本（用户已确认），核心33—35
+# 原报错：新内核直接运行34，没有执行导入，导致stage1m_final_links未定义。
+# 本TXT每段自带完整导入；34可以在新内核直接运行，35从保存文件读状态，不依赖上一单元格变量。
+# 仅使用本TXT：33 → 34 → 35。旧M版33—35和“恢复导入”辅助TXT现在都不必运行。
+# 适用：Python for Data Analysis (pda312)，D:\anaconda\envs\pda312\python.exe。
+# 依赖：标准库、numpy、pandas、requests，沿用环境，不安装新包。
+#
+# 你已确认“另存今日补充版本（推荐）”。本版严格区分：
+# - 原48小时主快照截止仍是2026-11-13 21:28:30.987887；旧响应、脚本和矩阵全部保留。
+# - 新增2组只在北京时间2026-11-14采集，截止2026-11-15 00:00；单独目录、协议和版本。
+# - 不称为同一个48小时快照；最终数据来源会如实写“原快照+11月14日独立补充”。
+# - 研究首程日期仍为11月18日；2组仍查询11月20日北京西→广州南、郑州→广州南。
+# - 不改变96小时行程上限、真实站码、换乘门槛、澳门接驳30/60/90假设或台北2/5/10惩罚规则。
+# - 新旧来源如出现相同列车事件时刻冲突，会停止检查，不直接覆盖旧值。
+# 原始代码快照与输入版本保留，报告不叙述断网/补采/排障经过，只呈最终版本、来源和质量结果。
+# R图仍由助手使用指定skill绘制；未开始降维/聚类或DOCX。
+
+
+# %% 问题1—核心代码33：独立补充版本及两组计划核验【必须运行并截图】
+# 功能：恢复完整导入，核验已同意的11月14日补充范围，展示2组计划和6条真实到站依据。
+# 输入：L原始已核验来源、evidence/nov14_supplement_authorization/authorization.json。
+# 实现：scripts/stage1n_supplement.py。预计2组、3受影响方向，纯离线，通常十几秒。
+# 应截图：本段代码＋计划及到站表＋新旧来源窗口。无需保留NameError作为报告截图。
+# 保存：data/processed/user_stage1n_plan_*/two_query_plan.csv、actual_hub_arrivals.csv、hub_arrival_legs.csv、protocol.json。
+import sys, importlib, json
+from pathlib import Path
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage1n_supplement
+importlib.reload(stage1n_supplement)
+nov14_plan = stage1n_supplement.preview(actor="user")
+NOV14_PLAN_OUT = Path(nov14_plan["output_dir"])
+nov14_protocol = json.loads((NOV14_PLAN_OUT / "protocol.json").read_text(encoding="utf-8"))
+print("原快照截止保持：", nov14_protocol["base_snapshot_deadline_exclusive"])
+print("独立补充采集范围：", nov14_protocol["supplement_start_inclusive"], "至", nov14_protocol["snapshot_deadline_exclusive"])
+display(pd.read_csv(NOV14_PLAN_OUT / "two_query_plan.csv", encoding="utf-8-sig")[["query_id", "date", "from_station", "to_station"]])
+display(pd.read_csv(NOV14_PLAN_OUT / "actual_hub_arrivals.csv", encoding="utf-8-sig")
+        [["query_id", "origin_city", "actual_hub_station", "arrival_at", "query_date"]])
+print("计划目录：", NOV14_PLAN_OUT)
+
+
+# %% 问题1—核心代码34：11月14日单独采集原两组时刻【必须运行并截图】
+# 功能：自带全部导入，采集两组原定日期时刻，保存原始字节、参数、哈希及新来源窗口。
+# 输入：原2组计划、已确认的独立补充授权、现场12306官方元数据。
+# 实现：stage1n_supplement.collect；30/45秒超时、3秒间隔，无自动重试，不关闭TLS验证。
+# 时间：网络正常约十几秒至一分钟；结果和记录数以真实返回为准。
+# 应截图：本段代码＋2组质量表＋已完成/剩余数、未知记录和阻断提示。
+# 保存：data/raw/user_stage1n_nov14_*/原始来源/协议/代码快照/检查点，
+#       data/processed/同名目录/targeted_query_quality.csv、targeted_train_records.csv等。
+# 再运行复用已保存记录；若再次阻断，先回传，不删除blocked.json后反复请求。
+import sys, importlib
+from pathlib import Path
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage1n_supplement
+importlib.reload(stage1n_supplement)
+nov14_collection = stage1n_supplement.collect(actor="user")
+NOV14_OUT = Path(nov14_collection["output_dir"])
+display(pd.read_csv(NOV14_OUT / "targeted_query_quality.csv", encoding="utf-8-sig")
+        [["query_id", "date", "from_station", "to_station", "status", "valid_count", "unavailable_count", "unresolved_station_count"]])
+for key in ["completed_queries", "remaining_queries", "train_records", "unavailable_timetable_rows", "unresolved_station_rows", "blocking_error"]:
+    print(f"{key}: {nov14_collection[key]}")
+print("11月14日独立补充目录：", NOV14_OUT)
+
+
+# %% 问题1—核心代码35：重算33节点、生成并验收34节点惩罚矩阵【必须运行并截图】
+# 功能：保持L阶段已核验的计时、口岸和惩罚规则，加入2组真实来源后重算；不存在全局猴子补丁。
+# 输入：34的原始响应、L阶段28242条来源/区间、接驳30/60/90和台北alpha=2/5/10。
+# 完整实现：scripts/stage1n_matrix.py，规则与stage1l_matrix.py一致，输入和输出版本独立。
+# 预计输出：3接驳情景的覆盖、9组34节点矩阵状态，以及3个目标方向的具体运行/等待/接驳时间。
+#           是否达到1056/1056和full34_algorithm_ready=True，必须由真实查询及行程检查决定。
+# 时间：通常数十秒至一两分钟，离线；2组未完整返回或有阻断时不合并。
+# 应截图：本段代码＋覆盖表＋9组矩阵目录表＋3方向汇总和逐段来源表＋全部就绪检查值。
+# 保存：data/processed/user_stage1n_special_*/special_region_matrix_summary.json、special_region_coverage.csv、
+#       matrix_input_catalog.csv、raw34_access_*.csv、status34_access_*.csv、directed33/symmetric33_access_*.csv、
+#       有条件生成的algorithm34_directed/symmetric_access_*_alpha_*.csv、macao_route_scenarios.csv、逐段来源等。
+# full34_algorithm_ready仅表示主接驳情景可供算法输入，不表示降维/聚类或整个作业已经完成。
+import sys, importlib
+from pathlib import Path
+import numpy as np
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage1n_supplement, stage1n_matrix
+importlib.reload(stage1n_supplement)
+importlib.reload(stage1n_matrix)
+final_link_collection = stage1n_supplement.saved_status()
+if final_link_collection["remaining_queries"] or final_link_collection["blocking_error"]:
+    print("2组衔接尚未完整返回或有阻断，请先回传34输出；未构建完整34节点矩阵。")
+else:
+    final_special = stage1n_matrix.run(actor="user")
+    FINAL_SPECIAL_OUT = Path(final_special["output_dir"])
+    display(pd.read_csv(FINAL_SPECIAL_OUT / "special_region_coverage.csv", encoding="utf-8-sig"))
+    input_catalog = pd.read_csv(FINAL_SPECIAL_OUT / "matrix_input_catalog.csv", encoding="utf-8-sig")
+    display(input_catalog[["matrix_id", "penalty_min", "algorithm_ready", "ordinary_missing_cells", "penalty_cells", "penalty_share_of_pairwise_sum"]])
+    routes_final = pd.read_csv(FINAL_SPECIAL_OUT / "macao_route_scenarios.csv", encoding="utf-8-sig")
+    target_routes = routes_final.loc[routes_final["access_assumption_min"].eq(60) & routes_final["from_city"].isin(["海口", "拉萨", "乌鲁木齐"]) & routes_final["to_node"].eq("N33")]
+    display(target_routes[["from_city", "to_city", "time_min", "rail_running_min", "rail_wait_min", "access_min", "port_closed_wait_min", "first_departure_at", "final_arrival_at"]])
+    legs_final = pd.read_csv(FINAL_SPECIAL_OUT / "macao_rail_legs_with_sources.csv", encoding="utf-8-sig")
+    display(legs_final.loc[legs_final["scenario"].eq("access_60_rail_transfer_60") & legs_final["from_node"].isin(["N21", "N26", "N31"]) & legs_final["to_node"].eq("N33"),
+                           ["from_node", "train_code", "from_name", "to_name", "departure_at", "arrival_at", "wait_before_min"]])
+    for key in ["source_conflicts", "full34_algorithm_ready", "generated_full34_matrices", "structural_taipei_cells", "ordinary_missing_never_penalized", "port_hours_checked"]:
+        print(f"{key}: {final_special[key]}")
+    if final_special["full34_algorithm_ready"]:
+        main_row = input_catalog.loc[input_catalog["access_assumption_min"].eq(60) & input_catalog["penalty_alpha"].eq(5)].iloc[0]
+        main34 = pd.read_csv(FINAL_SPECIAL_OUT / main_row["symmetric_csv"], index_col=0, encoding="utf-8-sig")
+        assert main34.shape == (34, 34) and list(main34.index) == list(main34.columns)
+        assert np.isfinite(main34.to_numpy()).all() and np.allclose(main34.to_numpy(), main34.to_numpy().T)
+        assert np.allclose(np.diag(main34.to_numpy()), 0)
+        print("34节点主情景检查：有限、对称、行列一致、零对角线均通过。")
+    else:
+        display(pd.read_csv(FINAL_SPECIAL_OUT / "ordinary_missing_pairs.csv", encoding="utf-8-sig")[["from_city", "to_city", "access_assumption_min", "status"]])
+    print("完整矩阵验收目录：", FINAL_SPECIAL_OUT)
+    print("澳门接驳是假设，台北惩罚不是实际时长；未开始降维、聚类或DOCX。")
+
+
+# 回传本版33→34→35实际输出；无需再运行旧M版或辅助恢复导入TXT。
+# 即使新内核直接运行35，也只检查保存数据，不会自动发出列车请求；未完成会提示先运行34。
+# 不提前声称补齐；只有full34_algorithm_ready=True才表示主情景完整算法输入已生成。
+# 原快照和本次独立补充日期分别留痕。报告只呈最终数据版本、来源口径与必要质量结果。

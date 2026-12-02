@@ -1,0 +1,113 @@
+# 问题2：参数比较、三随机种子稳定性及特殊地区敏感性
+# 适用：pda312，D:\anaconda\envs\pda312\python.exe。
+# 运行顺序：核心4 → 核心5 → 核心6。每段均自带完整导入，新内核可从核心4开始。
+# 不重新安装，不重跑核心1—3，不采集新的列车数据，不运行R。
+# 输入：已核验的user_stage2_baseline_20261114_145338_648190及核心1的13份冻结矩阵。
+# 助手已独立复核本轮6个基线的坐标哈希、顺序和全部外部指标；旧错误版本不纳入本批。
+#
+# 实验设计（34节点主情景与去台北33节点对照上分别进行）：
+# - MDS：度量/非度量两种设置；n_init=1、4、8，max_iter=1000。
+# - t-SNE：perplexity=5、10、20；max_iter=500、1000、2000。
+# - UMAP：n_neighbors=5、10、20；min_dist=0、0.1、0.5；n_epochs=500。
+# - 单参数比较固定其他参数为已核验的基线值，不把两个参数同时变化称为单参数效应。
+# - 少量组合：t-SNE (perplexity,max_iter)=(5,500)、(20,2000)；UMAP (n_neighbors,min_dist)=(5,0)、(20,0.5)。
+# - 代表设置使用seed=0、42、2026；包括度量MDS、非度量MDS、t-SNE、UMAP。
+# - 澳门接驳30/60/90 × 台北alpha=2/5/10共9个34节点情景；各算法使用基线参数和seed42。
+# - 各接驳水平另设无台北33节点对照；接驳假设与台北惩罚对结果的影响分开解释。
+#
+# 去重后共82次配置，其中6次直接复用本轮已核验的用户基线，新增76次拟合。
+# 所有算法接收独立的预计算距离副本，指标按只读原始参考D计算；统一缩放D/537.5。
+# 原有向数据、冻结矩阵、已核验基线及原始来源均保留，不用普通均值填补或度量闭包。
+# 本批不会生成Python图片。回传汇总后，助手继续使用R制作参数图和稳定性图。
+# 通常约1—10分钟；首次UMAP导入/编译可能更久，小样本耗时只描述本机运行，不作为普遍效率结论。
+# 核心5中断后保留输出，只重跑核心5可续接；不要为续跑重复核心4创建新计划。
+#
+# 本批完成不代表问题2全部结束：地理坐标核验、地理对齐/空间解释仍需继续，问题3聚类也尚未开始。
+# 不根据单一最高分直接宣布某算法最好；区分全局保持、局部保持及随机稳定性。
+
+
+# %% 问题2—核心代码4：核验基线并冻结参数实验表【必须运行并截图】
+# 功能：检查本轮6个基线，生成82行去重实验表、来源协议及计划哈希。
+# 输入：核心1冻结矩阵、已通过核心3的6个基线。通常数秒，不执行降维。
+# 输出：data/analysis/user_stage2_experiment_plan_*/experiment_plan.csv、plan.json、plan_summary.json。
+# 应截图：本段代码、配置总数/新增拟合数、各比较组行数表及计划目录。
+# 同一基线可能属于多个比较组，组行数不能相加当作实际拟合次数；按82个唯一run_id去重。
+import sys, importlib
+from pathlib import Path
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage2_experiments
+importlib.reload(stage2_experiments)
+plan = stage2_experiments.preview(actor="user")
+for key in ["total_unique_runs", "reusable_baseline_runs", "new_model_fits", "seeds", "output_dir"]:
+    print(f"{key}: {plan[key]}")
+display(pd.Series(plan["tag_counts"], name="comparison_rows").rename_axis("comparison").to_frame())
+plan_table = pd.read_csv(Path(plan["output_dir"]) / "experiment_plan.csv", encoding="utf-8-sig")
+display(plan_table.groupby(["model", "node_count"]).size().rename("unique_runs").to_frame())
+assert len(plan_table) == 82 and plan_table["run_id"].nunique() == 82
+print("计划已冻结；只生成计划，尚未执行新增拟合。继续核心5。")
+
+
+# %% 问题2—核心代码5：运行参数、种子和情景实验【必须运行并截图】
+# 功能：复用6个已核验基线，新增76次用户实际拟合；逐次保存坐标、参数、指标、警告及耗时。
+# 输入：核心4保存的实验计划。依赖沿用当前环境，无新安装项，无新数据查询。
+# 输出：data/analysis/user_stage2_experiments_*/每次coordinates.csv、metrics.json、experiment_metrics.csv等。
+# 应截图：本段代码、最后几行进度和completed_runs等汇总；中间进度无需逐行截图。
+# fit_origin区分复用基线与新增拟合；复用时new_fit_seconds=0，原耗时另存，不冒充新计时。
+# n_iter_是实现原始属性，不等于完整收敛曲线；UMAP未公开同定义的最终损失，保留空值。
+import sys, importlib
+from pathlib import Path
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage2_experiments
+importlib.reload(stage2_experiments)
+experiments = stage2_experiments.run(actor="user")
+for key in ["completed_runs", "expected_runs", "reused_baseline_runs", "new_fits", "parameter_runs_complete", "verification_and_stability_summary_complete", "output_dir"]:
+    print(f"{key}: {experiments[key]}")
+print("拟合完成后继续核心6，尚需复核和稳定性汇总。")
+
+
+# %% 问题2—核心代码6：验收全部结果并汇总稳定性【必须运行并截图】
+# 功能：重读全部坐标，检查哈希、节点顺序、参数及外部指标；生成单参数、种子和特殊地区对照表。
+# 输入：核心5保存的82次实际结果；不重新拟合。通常数秒。
+# 输出：同目录的experiment_verification.json、parameter_comparison.csv、representative_seed_quality.csv、
+#       seed_stability_pairs.csv、special_region_embedding_comparison.csv。
+# 应截图：本段代码、两张8行种子汇总、12行情景指标表、最终核验状态；无需截82行全表。
+# 种子稳定性：同一参数设置3种子、两两比较，共8组×3对=24对，不混合不同参数的随机波动。
+# Procrustes允许平移、旋转、反射和尺度调整；disparity越小表示几何形状越接近。
+# 这是不同随机种子/情景之间的形状对齐，不是与真实地理坐标的对齐。
+# 同时报告嵌入距离秩相关与5近邻一致率；只看Procrustes可能受台北远离位置支配，另列连通33点指标。
+# 外部stress越小、原距离秩相关/5近邻重叠率/可信度越大越好；内部MDS损失、非度量差异度stress与KL不能混比。
+import sys, importlib
+from pathlib import Path
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage2_experiments
+importlib.reload(stage2_experiments)
+verified = stage2_experiments.verify_and_summarize()
+EXPERIMENT_OUT = Path(verified["output_dir"])
+quality = pd.read_csv(EXPERIMENT_OUT / "representative_seed_quality.csv", encoding="utf-8-sig")
+stability = pd.read_csv(EXPERIMENT_OUT / "seed_stability_pairs.csv", encoding="utf-8-sig")
+all_metrics = pd.read_csv(EXPERIMENT_OUT / "experiment_metrics.csv", encoding="utf-8-sig")
+with pd.option_context("display.max_columns", None, "display.width", 200, "display.precision", 5):
+    display(quality[["dataset_id", "model", "seed_count", "network_only_external_scale_fitted_stress1_mean", "network_only_external_scale_fitted_stress1_sd", "network_only_neighbor_overlap_k5_mean"]])
+    display(stability.groupby(["dataset_id", "model"]).agg(
+        seed_pairs=("seed_a", "size"),
+        mean_disparity=("procrustes_disparity", "mean"),
+        network_max_disparity=("network_only_procrustes_disparity", "max"),
+        network_mean_neighbor_overlap=("network_only_embedding_neighbor_overlap_k5", "mean")))
+    target_ids = ["access_60_alpha_2_n34", "access_60_alpha_5_n34", "access_60_alpha_10_n34", "access_60_n33"]
+    scenario = all_metrics.loc[all_metrics["tags"].str.contains("special_region_sensitivity") & all_metrics["dataset_id"].isin(target_ids)]
+    display(scenario[["dataset_id", "algorithm", "external_scale_fitted_stress1", "network_only_external_scale_fitted_stress1", "network_only_distance_spearman", "network_only_neighbor_overlap_k5"]])
+print("本批结果核验：", verified)
+print("回传核心4、5、6的代码及关键输出；助手核对并用R绘图后，继续地理对照。")

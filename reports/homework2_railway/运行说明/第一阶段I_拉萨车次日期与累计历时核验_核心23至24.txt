@@ -1,0 +1,83 @@
+# 问题1：拉萨车次的日期、累计历时和跨日核验
+# 适用：Python for Data Analysis (pda312)；D:\anaconda\envs\pda312\python.exe。
+# 依赖：标准库、numpy、pandas、requests，沿用已有环境，不安装新包。
+# 顺序：核心代码23 → 核心代码24，分别粘贴到两个Python单元格。
+# 23纯离线；24最多3次列车请求，另读官方页面和脚本各1次，间隔3秒，无自动重试。
+# 已完成20—22，不需要重跑。此次不续采119组，不重复16组，也不再次查询原钟点停站表。
+#
+# 为什么还需这一步：22的官方响应含钟点，却不含arrive_day_str，截图中的NaN表示字段缺失。
+# 仅凭15:50→13:13等钟点，不能未经核验就认定是次日，更不能抄另一日期或反向时长。
+# 已核实官方“列车时刻查询”另使用running_time（累计历时）、arrive_day_str（到达日）字段。
+# 24按同一内部车次号和原始始发日期11月18日查询，交叉核对这两个官方表的站名、钟点和日期。
+# 若官方要求验证码、拒绝查询、字段变更或日期/时刻冲突，停止并保存实际提示，不绕过。
+# 原采集快照截止：北京时间2026-11-13 21:28:30.987887；超时不擅自延长。
+#
+# 21中的4406个有序三角不等式违例、15个Gram负特征值是数值诊断，不是代码报错。
+# 当前输入是交通时间差异，可能不满足欧氏距离性质；不以修改真实时间来强行消除这些诊断。
+# 本批不进行降维、聚类、R绘图或报告构建。R绘图仍由助手使用指定skill完成。
+# 数据采集的排障和逐次补采过程不在报告正文逐轮展开。
+
+
+# %% 问题1—核心代码23：回放20—22的原始响应并检查旁证【必须运行并截图】
+# 功能：离线检查26964条来源记录、34节点矩阵、3趟钟点表与保存CSV的一致性。
+# 输入：user_stage1h_matrix_20261113_155821_569495、user_stop_table_probe_20261113_160214_460368。
+# 完整实现：scripts/stage1i_dated_schedule.py中的audit_h与prior_stop_evidence。
+# 预计输出：原始回放True；3个已核验请求，40条停站记录；12条旧始发日钟点旁证。
+# 注意：旧始发日旁证只说明钟点相符，不能替代11月18日的跨日证据，仍不允许直接填矩阵。
+# 运行时间：通常数秒至十几秒，纯离线，不重算四个时间图。
+# 应截图：本段代码＋全部打印值＋旁证表；表中日期应保留，不隐藏不同始发日。
+# 保存：data/processed/user_stage1i_source_audit_*/source_audit_summary.json、historical_clock_witnesses.csv。
+import sys, importlib
+from pathlib import Path
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage1i_dated_schedule
+importlib.reload(stage1i_dated_schedule)
+source_audit = stage1i_dated_schedule.audit_h(actor="user")
+SOURCE_AUDIT_OUT = Path(source_audit["output_dir"])
+for key in ["h_raw_replay_passed", "combined_records", "stop_requests_verified", "returned_stop_rows",
+            "historical_clock_witnesses", "all_historical_clocks_match", "original34_missing", "direct_fill_permitted"]:
+    print(f"{key}: {source_audit[key]}")
+witnesses = pd.read_csv(SOURCE_AUDIT_OUT / "historical_clock_witnesses.csv", encoding="utf-8-sig")
+display(witnesses[["train_code", "witness_origin_date", "requested_origin_date", "clocks_match",
+                   "proves_nov18_day_offset"]].drop_duplicates())
+print("离线核验目录：", SOURCE_AUDIT_OUT)
+
+
+# %% 问题1—核心代码24：3趟官方列车时刻的累计历时与到达日核验【必须运行并截图】
+# 功能：按原始内部车次号查询Z22、Z166、Z266的11月18日始发时刻表，验证累计历时和日期。
+# 输入：原始N26_N29车次号及始发日期、22的3份钟点表，不从第三方抄时刻。
+# 来源：https://kyfw.12306.cn/otn/queryTrainInfo/init；从官方前端现场核实接口和参数。
+# 完整实现：scripts/stage1i_dated_schedule.py中的run、validate_full_table与replay。
+# 预计输出：3趟核验状态；若通过，显示西宁到达完整日期及拉萨→西宁的官方累计历时。
+# 预计时间：网络正常时约十几秒至一分钟；发生拒绝或不一致立即停止，无自动重试。
+# 应截图：本段代码＋3车次质量表＋拉萨/西宁累计历时字段＋全部打印值。
+# 保存：data/raw/user_stage1i_dated_*/原始响应、请求参数、哈希、官方脚本、代码快照；
+#       data/processed/同名目录/dated_schedule_quality.csv、dated_schedule_rows.csv、dated_schedule_summary.json。
+# 重要：程序只接受官方返回的累计历时或明确到达日，不用“最少回绕一天”的猜测补日期。
+#       如果累计历时、到达日同时提供，二者必须一致；两端官方钟点也必须一致。
+#       有效时刻表不代表有余票或当日实际运行保证；本段不自动替换矩阵，先回传核验材料。
+#       再运行本段复用本批原始响应，不重复联网；失败也不自动重发，保留提示给助手核对。
+dated_schedule = stage1i_dated_schedule.run(actor="user")
+DATED_OUT = Path(dated_schedule["output_dir"])
+dated_quality = pd.read_csv(DATED_OUT / "dated_schedule_quality.csv", encoding="utf-8-sig")
+display(dated_quality[["train_code", "requested_date", "returned_stops", "dated_cumulative_validation_passed",
+                       "lhasa_start", "xining_arrival", "lhasa_xining_min", "assessment"]])
+dated_rows = pd.read_csv(DATED_OUT / "dated_schedule_rows.csv", encoding="utf-8-sig")
+display(dated_rows.loc[dated_rows["station_name"].isin(["拉萨", "西宁"]),
+                      ["train_code", "station_name", "start_time", "arrive_time", "running_time", "arrive_day_str",
+                       "published_elapsed_min", "published_arrival_at", "date_evidence"]])
+for key in ["validated_services", "all_three_dated_tables_validated", "matrices_modified", "ticket_availability_verified", "error"]:
+    print(f"{key}: {dated_schedule[key]}")
+print("官方历时核验目录：", DATED_OUT)
+
+
+# 回传23、24实际代码和输出截图即可；CSV和原始响应保留，助手从共享目录复核。
+# 若24报未知字段或官方提示，保留实际输出，不自行删除状态文件后反复请求。
+# 下一步须先检查真实响应能否支撑日期恢复，再更新拉萨出发方向并核对港澳台边界。
+# 34节点继续保留；31节点只是对照分支，不替换原研究范围。
+# 本TXT没有要求你运行R，也没有开始DOCX排版。

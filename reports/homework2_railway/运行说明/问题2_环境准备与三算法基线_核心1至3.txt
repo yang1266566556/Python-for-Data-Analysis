@@ -1,0 +1,128 @@
+# 问题2：UMAP环境准备、降维输入冻结与三算法基线
+# 适用内核：Python for Data Analysis (pda312)
+# 解释器：D:\anaconda\envs\pda312\python.exe
+# 项目：D:\yangz\大三上\机器学习\第二次作业\railway_analysis
+#
+# 运行顺序：辅助代码0 → 若新安装则重启内核 → 核心1 → 核心2 → 核心3。
+# 每段都含完整导入；核心3读取已保存结果，不依赖上一段内存变量。
+# 不需要再运行问题1的任何列车采集代码，也不需要重新运行33—35。
+# 用户已同意在pda312内补装umap-learn；安装由用户运行，助手没有代安装。
+# 本TXT不生成Python图片。回传实际结果后，助手继续用R制作正式图表。
+#
+# 本批次范围：34节点主情景与去台北33节点对照，各运行MDS、t-SNE、UMAP，合计6次，随机种子42。
+# 只是第一批基线；之后还需非度量MDS、参数比较、多种子稳定性、惩罚/接驳敏感性和地理对照。
+# 34节点保留澳门接驳假设和台北结构惩罚，不能把这些数值写成实测旅行时间。
+# 主情景：澳门接驳60分钟，台北惩罚alpha=5，P=22775分钟。
+# 双向平均D=(T+T.T)/2；所有算法统一输入D/537.5，使用precomputed距离。
+# 537.5来自最终33节点对称矩阵正的上三角中位数；统一缩放不改变时间关系。
+# 13份冻结输入：9份34节点情景、3份33节点对照、1份32节点对照。本批只运行其中2份。
+# 原始有向矩阵另存，未把距离矩阵各行当特征，未用最短路闭包修补非欧氏性。
+#
+# 请回传：辅助0最后状态（不用截全部pip日志）＋核心1、2、3的代码和完整输出。
+# UMAP首次导入/编译可能需数分钟；核心2通常数分钟，取决于电脑和首次编译。
+# 核心2若中途出错，保留实际输出。修复后仅重跑核心2，可复用相同输入和协议下已完成的运行。
+# 若反复重跑核心1，会生成新的输入版本；已开始核心2后不需要重复核心1。
+
+
+# %% 问题2—辅助代码0：在pda312补装UMAP【先运行；完成后按提示重启内核】
+# 功能：已有UMAP则报告版本；没有则安装umap-learn及其必要依赖。
+# 约束：保持当前numpy、scipy、scikit-learn、pandas、matplotlib版本；不会删除原文件。
+# 输入：当前pda312环境；需要网络。通常1—5分钟，下载速度会影响耗时。
+# 输出：environment/user_umap_install_*/安装命令、版本约束、pip真实日志、安装结果。
+# 安装失败时不去掉约束反复强装；回传末尾错误即可。
+import sys, importlib
+from pathlib import Path
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage2_environment
+importlib.reload(stage2_environment)
+install_status = stage2_environment.install_umap_user()
+print(install_status)
+print("新安装完成后，请重启pda312内核，再从核心1开始；不要在旧内核直接继续。")
+
+
+# %% 问题2—核心代码1：核验最终数据并冻结降维输入【必须运行并截图】
+# 功能：离线回放来源，检查9份34节点矩阵，保存13份后续分析输入及哈希。
+# 输入：已保存的最终问题1数据；不会再次查询12306。通常10—30秒。
+# 输出：data/analysis/user_stage2_inputs_*/matrix_inventory.csv、input_manifest.json等。
+# 应截图：本段代码、环境版本、最终质量表、两份基线输入与统一缩放量。
+import sys, importlib
+import importlib.metadata as metadata
+from pathlib import Path
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage2_inputs
+importlib.reload(stage2_inputs)
+versions = {p: metadata.version(p) for p in ["numpy", "scipy", "scikit-learn", "pandas", "umap-learn"]}
+display(pd.Series(versions, name="version").to_frame())
+inputs = stage2_inputs.prepare(actor="user")
+INPUT_OUT = Path(inputs["output_dir"])
+display(pd.read_csv(INPUT_OUT / "final_quality_summary.csv", encoding="utf-8-sig"))
+inventory = pd.read_csv(INPUT_OUT / "matrix_inventory.csv", encoding="utf-8-sig")
+display(inventory.loc[inventory["baseline"].eq(True), ["dataset_id", "node_count", "access_min", "alpha", "role"]])
+print("冻结矩阵数：", inputs["matrix_count"], "；统一缩放分钟：", inputs["common_scale_minutes"])
+print("最终来源/明确推导区间记录数：", inputs["source_record_count"], "（不是独立列车数）")
+print("输入目录：", INPUT_OUT)
+
+
+# %% 问题2—核心代码2：运行MDS、t-SNE、UMAP六次基线【必须运行并截图】
+# 功能：34节点主情景和去台北33节点对照，各运行三算法，保存二维坐标、参数、质量指标和耗时。
+# 输入：核心1冻结的两份基线矩阵；纯本地分析，不采集新数据。
+# MDS：度量MDS，2维，n_init=4，max_iter=1000，eps=1e-6，随机初始化。
+# t-SNE：perplexity=10，max_iter=1000，learning_rate=auto，early_exaggeration=12，exact，随机初始化。
+# UMAP：n_neighbors=10，min_dist=0.1，n_epochs=500，随机初始化。
+# 三算法均metric/precomputed，seed=42，单工作线程；适配当前scikit-learn的MDS接口。
+# 输出：data/analysis/user_stage2_baseline_*/每次坐标CSV、参数和指标JSON、baseline_metrics.csv。
+# 应截图：本段代码、6次运行的进度与最终状态。第一次UMAP编译较慢，等待其真实输出。
+import sys, importlib
+from pathlib import Path
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage2_inputs, stage2_baseline
+importlib.reload(stage2_inputs)
+importlib.reload(stage2_baseline)
+baseline = stage2_baseline.run(actor="user")
+for key in ["completed_runs", "expected_runs", "baseline_seed", "parameter_experiments_complete", "three_seed_stability_complete", "output_dir"]:
+    print(f"{key}: {baseline[key]}")
+print("本批基线完成后继续核心3；参数实验和多种子稳定性尚未执行。")
+
+
+# %% 问题2—核心代码3：复核六次坐标及统一质量指标【必须运行并截图】
+# 功能：从磁盘复核输入/代码/坐标哈希、节点顺序和实际坐标重算指标；显示全部及连通网络内部的质量。
+# 输入：核心2的已保存真实运行结果；通常数秒。新内核也可直接运行本段。
+# 输出：同一结果目录内baseline_verification.json；不重新运行降维。
+# 外部stress：拟合一个统一坐标尺度后，相对原距离的残差，越小越好；用于跨算法一致比较。
+# distance_spearman：原距离与二维距离的秩相关，越大越好。
+# neighbor_overlap_k5、trustworthiness_k5：局部5近邻保留与可信度，越大越好。
+# network_only指标：34节点结果只取其中33个连通节点的坐标评估，未重新拟合；33节点对照则评估全部33点。
+# 台北等惩罚产生并列距离；近邻重叠用固定节点顺序处理并列，须结合33节点对照解释。
+# MDS自身stress、t-SNE自身KL的定义不同，不相互比较；UMAP没有同定义的公开最终损失。
+# 不根据坐标轴数值解释经纬度或分钟；这里没有捏造迭代收敛曲线。
+# 应截图：本段代码、两张6行质量表与末尾核验状态。请保留小数，暂不下结论哪个算法最好。
+import sys, importlib
+from pathlib import Path
+import pandas as pd
+from IPython.display import display
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+import stage2_inputs, stage2_baseline
+importlib.reload(stage2_inputs)
+importlib.reload(stage2_baseline)
+verified = stage2_baseline.verify_saved()
+BASELINE_OUT = Path(verified["output_dir"])
+metrics = pd.read_csv(BASELINE_OUT / "baseline_metrics.csv", encoding="utf-8-sig")
+with pd.option_context("display.max_columns", None, "display.width", 200, "display.precision", 5):
+    display(metrics[["dataset_id", "algorithm", "node_count", "seconds", "external_scale_fitted_stress1", "distance_spearman", "neighbor_overlap_k5", "trustworthiness_k5"]])
+    display(metrics[["dataset_id", "algorithm", "network_only_external_scale_fitted_stress1", "network_only_distance_spearman", "network_only_neighbor_overlap_k5", "network_only_trustworthiness_k5"]])
+print("六次保存结果核验：", verified)
+print("下一步由助手核对实际结果、制作R图，再提供参数比较与稳定性实验TXT。")

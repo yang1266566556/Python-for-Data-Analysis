@@ -1,0 +1,39 @@
+# 辅助恢复：解决NameError（不新增作业核心代码编号，不用放进报告）
+# 原因：stage1m_final_links是前一段33导入的模块。内核重启后变量/导入不会保留。
+# 截图Cell In[1]表明当前是新内核首次运行的单元格，34不能直接依赖上次会话的导入。
+# 本单元格自带全部导入，使用Python for Data Analysis (pda312)。整段运行一次即可。
+# 本段只恢复内核变量、检查已保存状态，不访问网络，不采集列车、不修改原截止时间。
+#
+# 2026-11-14的额外事项：原快照截止为2026-11-13 21:28:30.987887（北京时间）。
+# 目前没有保存这两组查询的M分支，因此导入后仍不应直接重跑旧34，否则会遇到快照截止检查。
+# 若你选择“另存今日补充版本”，助手会提供独立日期版本的代码；旧48小时快照及原始数据保留。
+# 新补充版本的采集日期要如实记录，与旧快照分开；研究首程日期仍为11月18日，查询目标仍为11月20日。
+# 若保持原快照，则3个普通缺失仍保留，不能赋台北惩罚来强行填满。
+
+import sys, importlib, json
+from pathlib import Path
+import numpy as np
+import pandas as pd
+from IPython.display import display
+
+ROOT = Path(r"D:\yangz\大三上\机器学习\第二次作业\railway_analysis")
+assert Path(sys.executable).resolve() == Path(r"D:\anaconda\envs\pda312\python.exe").resolve(), "请选择pda312内核"
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+
+import stage1m_final_links, stage1m_matrix
+importlib.reload(stage1m_final_links)
+importlib.reload(stage1m_matrix)
+print("模块已导入：stage1m_final_links、stage1m_matrix")
+print("当前解释器：", sys.executable)
+
+saved_marker = ROOT / "evidence/stage1m_final_links_current_job.json"
+if saved_marker.exists():
+    saved_job = Path(json.loads(saved_marker.read_text(encoding="utf-8"))["job_dir"])
+    assert saved_job.resolve().parent == (ROOT / "data/raw").resolve(), "保存目录异常，请先回传提示"
+    print("已保存M分支：", saved_job)
+    print("已有检查点：", sorted(p.stem for p in (saved_job / "checkpoints").glob("*.json")))
+else:
+    print("没有已保存的M查询分支；本段未发起任何列车请求。")
+print("NameError对应的导入已恢复；先不要运行旧34或35。")
+print("待确认是否另存11月14日补充版本后，再使用对应的新采集/验收TXT。")
