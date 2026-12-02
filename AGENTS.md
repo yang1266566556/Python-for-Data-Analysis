@@ -27,7 +27,7 @@ conda activate pda312        # Python 3.12.13 / sklearn 1.9.0 / pandas 3.0.3
 ## 常见任务
 
 **整理课件 PDF / 提取代码 / 补学习笔记** → 先读
-[`skills/courseware-code-notes/SKILL.md`](skills/courseware-code-notes/SKILL.md)。
+[`skills/pdf-to-notes/SKILL.md`](skills/pdf-to-notes/SKILL.md)。
 其中包含渲染管线、转录规则、版本坑清单与 token 预算约定。
 
 **新增脚本** → 放 `docs/code/`，命名 `ch<章>_<内容>.py`，文件头写页码与差异说明，

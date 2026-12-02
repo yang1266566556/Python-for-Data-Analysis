@@ -1,13 +1,16 @@
 # -*- coding: utf-8 -*-
-"""PDF 课件页渲染与速览工具。
+"""PDF 通用处理工具：文字抽取、页渲染、速览拼版。
 
 设计目标：**跨 Agent 可用**——不绑定任何特定平台的 CLI。
-渲染后端按可用性自动选择：PyMuPDF → poppler(pdftoppm) → workbuddy-pdf。
+- 文字后端：PyMuPDF → poppler(pdftotext) → workbuddy-pdf
+- 渲染后端：PyMuPDF → poppler(pdftoppm) → workbuddy-pdf
 
 子命令：
-  render   PDF 逐页渲染成 PNG（自动处理中文路径、损坏 PDF、后端降级）
-  sheet    把一段页码拼成联系表（默认 8×6=48 页/张），用于快速扫一遍找代码页
-  zoom     把指定几页放大成 2×2，用于逐字转录
+  probe  先判断 PDF 类型：文字型 / 混合 / 图片型，并给出下一步建议
+  text   逐页抽取文字，输出 page-XXXX.txt 与 all.md（带页码标记）
+  render 逐页渲染 PNG（自动处理中文路径、损坏 PDF、后端降级）
+  sheet  把一段页码拼成联系表（默认 8×6=48 页/张）
+  zoom   把指定几页放大成 2×2，用于逐字转录
 
 依赖：Pillow（必需）；PyMuPDF 或 poppler 或 workbuddy-pdf（三选一）；
       qpdf（可选，仅用于修复渲染不完整的 PDF）。
@@ -28,11 +31,7 @@ except ImportError:  # pragma: no cover
     sys.exit("需要 Pillow：pip install pillow")
 
 
-# ═══════════════════════════ 渲染后端 ═══════════════════════════
-def _count_pngs(d: Path) -> int:
-    return len(list(d.glob("*.png")))
-
-
+# ═══════════════════════════ 通用 ═══════════════════════════
 def _npages(pdf: Path) -> int:
     """读页数：优先 PyMuPDF，其次 qpdf。失败返回 0（表示未知）。"""
     try:
@@ -49,6 +48,162 @@ def _npages(pdf: Path) -> int:
     except Exception:
         pass
     return 0
+
+
+def _ascii_copy(src: Path, tmp: Path) -> Path:
+    """坑 1：部分 CLI 读不了中文/空格路径 → 复制成 ASCII 文件名。"""
+    work = tmp / "input.pdf"
+    shutil.copy2(src, work)
+    return work
+
+
+# ═══════════════════════════ 文字抽取 ═══════════════════════════
+def _split_pages(s: str) -> list[str]:
+    return s.split("\f")
+
+
+def _text_pymupdf(pdf: Path, tmp: Path) -> list[str] | None:
+    try:
+        import fitz  # type: ignore
+    except ImportError:
+        return None
+    try:
+        with fitz.open(pdf) as doc:
+            return [page.get_text("text") for page in doc]
+    except Exception:
+        return None
+
+
+def _text_pdftotext(pdf: Path, tmp: Path) -> list[str] | None:
+    if not shutil.which("pdftotext"):
+        return None
+    out = tmp / "t.txt"
+    subprocess.run(["pdftotext", "-layout", "-enc", "UTF-8", str(pdf), str(out)],
+                   capture_output=True)
+    if not out.exists():
+        return None
+    return _split_pages(out.read_text(encoding="utf-8", errors="replace"))
+
+
+def _text_workbuddy(pdf: Path, tmp: Path) -> list[str] | None:
+    if not shutil.which("workbuddy-pdf"):
+        return None
+    out = tmp / "t.txt"
+    subprocess.run(["workbuddy-pdf", str(pdf), str(out), "--format", "txt"],
+                   capture_output=True, text=True)
+    if not out.exists():
+        return None
+    return _split_pages(out.read_text(encoding="utf-8", errors="replace"))
+
+
+TEXT_BACKENDS = [
+    ("pymupdf", _text_pymupdf),
+    ("pdftotext", _text_pdftotext),
+    ("workbuddy-pdf", _text_workbuddy),
+]
+
+
+def _run_text(pdf: Path, tmp: Path, only: str | None) -> tuple[list[str], str]:
+    for name, fn in TEXT_BACKENDS:
+        if only and name != only:
+            continue
+        pages = fn(pdf, tmp)
+        if pages and any(p.strip() for p in pages):
+            return pages, name
+    return [], "none"
+
+
+def _extract_text(pdf: Path, only: str | None = None) -> tuple[list[str], str]:
+    """抽取文字。全部后端失败时，可能是 PDF 损坏 → 用 qpdf 重写后重试一次。"""
+    with tempfile.TemporaryDirectory() as t:
+        tmp = Path(t)
+        work = _ascii_copy(pdf, tmp)
+        pages, name = _run_text(work, tmp, only)
+        if pages:
+            return pages, name
+
+        fixed = tmp / "fixed.pdf"
+        if shutil.which("qpdf"):
+            subprocess.run(["qpdf", "--decode-level=all", "--object-streams=disable",
+                            str(work), str(fixed)], capture_output=True, text=True)
+            if fixed.exists():
+                pages, name = _run_text(fixed, tmp, only)
+                if pages:
+                    return pages, name + "（qpdf 重写后）"
+    return [], "none"
+
+
+def cmd_text(args) -> int:
+    src = Path(args.pdf).resolve()
+    if not src.exists():
+        print(f"找不到文件：{src}")
+        return 1
+    pages, backend = _extract_text(src, args.backend)
+    if not pages:
+        print("未取到任何文字：可能是扫描件（需 OCR）、PDF 损坏，或换 --backend 重试")
+        return 1
+
+    outdir = Path(args.outdir).resolve()
+    outdir.mkdir(parents=True, exist_ok=True)
+    total = 0
+    for i, txt in enumerate(pages, 1):
+        (outdir / f"page-{i:04d}.txt").write_text(txt, encoding="utf-8")
+        total += len(txt.strip())
+
+    # 合并版：带页码标记，便于后续引用「p12」
+    with (outdir / "all.md").open("w", encoding="utf-8") as f:
+        f.write(f"# {src.stem}\n\n> 共 {len(pages)} 页，文字后端：{backend}\n\n")
+        for i, txt in enumerate(pages, 1):
+            body = txt.strip()
+            if not body:
+                f.write(f"## p{i}\n\n_(无文字层)_\n\n")
+                continue
+            f.write(f"## p{i}\n\n```text\n{body}\n```\n\n")
+
+    empty = sum(1 for p in pages if not p.strip())
+    print(f"✓ {backend} 抽取完成：{len(pages)} 页 / {total} 字 / 空页 {empty} → {outdir}")
+    print(f"  合并文件：{outdir / 'all.md'}")
+    if empty:
+        print(f"  提示：{empty} 页无文字层，多为图片或扫描页，需用 render 看图")
+    return 0
+
+
+def cmd_probe(args) -> int:
+    src = Path(args.pdf).resolve()
+    if not src.exists():
+        print(f"找不到文件：{src}")
+        return 1
+    pages, backend = _extract_text(src, args.backend)
+    n = _npages(src) or len(pages)
+    if not pages:
+        print(f"页数 {n or '未知'}｜文字后端未取到内容（已尝试 qpdf 重写）")
+        print("  可能原因：① 扫描件无文字层；② PDF 损坏或加密")
+        print("  下一步：先 render 渲染 1–2 页看一眼——是扫描图就走路线 B，能看清文字但抽不出则换后端")
+        return 0
+
+    lens = [len(p.strip()) for p in pages]
+    empty = sum(1 for x in lens if x == 0)
+    avg = sum(lens) / max(1, len(lens))
+    has_text = len(lens) - empty
+
+    if avg >= 200:
+        verdict = "文字型 —— 直接 text 抽取即可，无需渲染"
+    elif avg >= 50:
+        verdict = "混合 —— 先 text 抽文字，空页/关键页再 render 看图"
+    else:
+        verdict = "图片型 —— 文字层几乎为空，必须 render + 看图（扫描件需 OCR）"
+
+    print(f"页数 {n}｜有文字页 {has_text}｜空页 {empty}｜平均 {avg:.0f} 字/页｜后端 {backend}")
+    print(f"判定：{verdict}")
+    if empty and avg >= 50:
+        idx = [i for i, x in enumerate(lens, 1) if x == 0][:20]
+        print(f"  空页（前 20）：{idx}")
+    return 0
+
+
+# ═══════════════════════════ 渲染后端 ═══════════════════════════
+def _count_pngs(d: Path) -> int:
+    return len(list(d.glob("*.png")))
 
 
 def _render_pymupdf(pdf: Path, outdir: Path, dpi: int) -> int:
@@ -111,9 +266,7 @@ def cmd_render(args) -> int:
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        # 坑 1：部分 CLI 读不了中文/空格路径 → 先复制成 ASCII 文件名
-        work = tmp / "input.pdf"
-        shutil.copy2(src, work)
+        work = _ascii_copy(src, tmp)
 
         got, backend = _try_backends(work, outdir, args.dpi, args.backend)
         if got and (not expected or got >= expected):
@@ -194,8 +347,19 @@ def cmd_zoom(args) -> int:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="PDF 课件页渲染与速览（跨平台）")
+    ap = argparse.ArgumentParser(description="PDF 通用处理：文字抽取 / 渲染 / 速览（跨平台）")
     sub = ap.add_subparsers(dest="cmd", required=True)
+
+    pr = sub.add_parser("probe", help="判断 PDF 类型并给建议")
+    pr.add_argument("pdf")
+    pr.add_argument("--backend", choices=[b[0] for b in TEXT_BACKENDS], default=None)
+    pr.set_defaults(func=cmd_probe)
+
+    tx = sub.add_parser("text", help="逐页抽取文字")
+    tx.add_argument("pdf")
+    tx.add_argument("outdir")
+    tx.add_argument("--backend", choices=[b[0] for b in TEXT_BACKENDS], default=None)
+    tx.set_defaults(func=cmd_text)
 
     r = sub.add_parser("render", help="PDF → 逐页 PNG")
     r.add_argument("pdf")
