@@ -1,0 +1,19 @@
+{
+  "checks": {
+    "user_text_unchanged": true,
+    "table_values_unchanged": true,
+    "all_media_bytes_unchanged": true,
+    "all_19_tables_on_single_pages": true,
+    "all_pages_a4_portrait": true,
+    "no_blank_final_page": true,
+    "deleted_appendix_removed_from_toc": true,
+    "toc_pages_match_headings": true
+  },
+  "pages": 48,
+  "image_count": 50,
+  "tables": 19,
+  "source_sha256": "248132f0ec3fcd28b3e76eab8b001285b7398be11ff4bbbc3f3315460cd8210d",
+  "output_sha256": "d6e91b9c630e29aacb58fad3a07a68c975bba8f21a79d22512bab4dc966d3d30",
+  "visual_review": "检查全部48页联系表，并抽查图片、表格、末页大图。较长截图保留独立页面以保证清晰度。",
+  "saved_to_original": "D:\\yangz\\大三上\\机器学习\\刘阳_有监督不平衡分类作业报告_审阅版.docx"
+}

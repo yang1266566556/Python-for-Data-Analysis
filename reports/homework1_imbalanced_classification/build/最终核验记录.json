@@ -1,0 +1,25 @@
+{
+  "file": "D:\\yangz\\大三上\\机器学习\\刘阳_有监督不平衡分类作业报告_审阅版.docx",
+  "sha256": "f0693516d1c90b7b201d8db64209b361bdeb13c371f0ba594c06345bc54fdffb",
+  "pages": 68,
+  "screenshots": 37,
+  "figures": 14,
+  "tables": 19,
+  "sections": 18,
+  "checks": {
+    "source_template_unchanged": true,
+    "screenshots_all_original_bytes_present": true,
+    "screenshots_all_captions_once": true,
+    "figures_all_original_bytes_present": true,
+    "figures_all_captions_once": true,
+    "all_sections_a4": true,
+    "table_count_19": true,
+    "equation_count_42": true,
+    "no_unresolved_placeholders_or_reference_errors": true,
+    "render_68_pages": true,
+    "no_blank_pages": true,
+    "question_headings_match_toc_pages": true
+  },
+  "visual_review": "原生Word渲染；最终68页均查看联系表，重点页面另查看单页大图。未发现裁切、重叠或缺图。内部QA PDF不作为交付文件。",
+  "pending": "用户审阅封面信息、分析措辞及个人理解记录；用户确认后再输出最终PDF。"
+}

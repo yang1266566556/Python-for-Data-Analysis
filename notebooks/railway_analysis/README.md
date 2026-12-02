@@ -25,7 +25,7 @@ notebooks/
 └─ railway_analysis/
    ├─ common.py                        # 公共路径、环境和固定来源检查
    ├─ requirements.txt                 # 原实验主要版本及配套环境版本
-   ├─ scripts/                         # 原阶段脚本与绘图辅助脚本
+   ├─ scripts/                         # 原阶段脚本、R绘图脚本，以及 tests/probe/notebook 构建工具
    ├─ config/                          # 34节点、站名匹配和采集协议
    ├─ data/
    │  ├─ raw/                          # 原始响应、检查点及采集协议
@@ -40,7 +40,7 @@ notebooks/
       └─ migration_manifest.json       # 文件哈希及路径适配改动记录
 ```
 
-原外部项目保留原位。报告、PDF、排版备份及报告构建脚本未迁入；Word交付不属于这个代码目录。已有实验CSV和坐标、标签、矩阵等结果位于 `data/`。Python阶段脚本保留原名及算法结构，不为统一题号额外增加一层包装。
+原外部项目保留原位。报告成品、图表与报告构建脚本位于仓库顶层 [`reports/homework2_railway/`](../../reports/homework2_railway/README.md)，不放在这个代码目录；排版检查渲染图与改版前备份未迁入。已有实验CSV和坐标、标签、矩阵等结果位于 `data/`。Python阶段脚本保留原名及算法结构，不为统一题号额外增加一层包装。`scripts/` 下另有 `test_*.py`、`probe_*.py`、`build_*_notebook.py` 等开发与测试工具，用于当时的分阶段核验，日常复算不需要运行。
 
 ## 环境与启动
 

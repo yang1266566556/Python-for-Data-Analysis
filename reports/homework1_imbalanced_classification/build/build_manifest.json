@@ -1,0 +1,342 @@
+{
+  "source_template_sha256": "5250ef74c7c14a3a655af7fd4e2ffd9c2a4541c01493eb29cc84deed8b0f52fb",
+  "screenshots": [
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q1\\batch_01\\1_codex-clipboard-e931b9f7-79b4-4e10-aed4-e764482496b4.png",
+      "sha256": "4d0554cb9f154d182d426a1e12175e88b213695cbfbdc89421eec9133aa0a352",
+      "label": "截图1-1 数据生成参数"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q1\\batch_01\\2_codex-clipboard-395c6996-4e12-4814-a887-1be842fe15d1.png",
+      "sha256": "4cdedf4c6c9dfc5f0ff90a34ac00799af7f52bc070ca6724ad068e51427a58b2",
+      "label": "截图1-2 固定数据与分层划分"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q1\\batch_01\\3_codex-clipboard-0f53df0d-8b38-4e8a-b61c-e740ef2d09a3.png",
+      "sha256": "b1585a4cd9ae84cbee0febe28d68f063fb71011eb578ab7dad11ed5aef34fe4d",
+      "label": "截图1-3 类别统计及五折分布"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q1\\batch_01\\4_codex-clipboard-25b05194-6f30-4a74-a5c0-7fd16d670281.png",
+      "sha256": "aa47c536c2b2d08f51cdc658e12e012f74744c16d5e623c8569f34e6a03d3393",
+      "label": "截图1-4 首次导出报错记录（后已修复）"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q1\\batch_02\\codex-clipboard-033d7232-de25-45f9-b3ac-993ce4169f12.png",
+      "sha256": "3c5d66b58e6a487b3d26874fc62fee135d1b67e40716e42a6ad0bb6cd124c7a1",
+      "label": "截图1-5 导出修复成功记录"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q2\\batch_01\\codex-clipboard-9b46be6e-ccf9-44bc-ac0d-ef7ca55e1ff1.png",
+      "sha256": "4e54c627eb5bfd1f3c2ace2c0b708ef86373b16c14778b0974953bdf277694a4",
+      "label": "截图2-1 常数预测核心代码及逐类输出"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q2\\batch_01\\codex-clipboard-3d1215a0-8143-4e3a-8816-d6d57c97f0f8.png",
+      "sha256": "489e2e741bc183a32c2ee3d2bda4964fbcb85cf4f3c6395e5edfaa59b9bed262",
+      "label": "截图2-2 平均指标计算与输出"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q3\\batch_01\\codex-clipboard-f63373bf-a2e8-4877-8728-36e3f6f9a609.png",
+      "sha256": "fc1aabbe0a17fbbbb15f594f7e1973bf6862c7cba12195d1c7ada3cd991eaa2f",
+      "label": "截图3-1 默认分类器配置"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q3\\batch_01\\codex-clipboard-a96b7746-cbad-4dbd-9bfe-b8f2c6834290.png",
+      "sha256": "6abc886bd266e4093655146382734917d8f52ca391fbf3c06f5f59d13d6e8a30",
+      "label": "截图3-2 拟合及预测核心代码"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q3\\batch_01\\codex-clipboard-ceb18c0e-2965-4e6d-a9d7-1ed5bbe1578e.png",
+      "sha256": "2f957d2bc28a68ec8c05a6b1e47256b776a7f108418d64c086b77f504298e2d7",
+      "label": "截图3-3 总体评价与运行状态"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q3\\batch_01\\codex-clipboard-b24ab0ac-69b0-4250-9d30-c0ca62324de0.png",
+      "sha256": "3b0a64383270591c4ab2cbc2a53c50417d1956f634af057f77fa2228c6ff5430",
+      "label": "截图3-4 逐类评价结果"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q4\\batch_01\\codex-clipboard-57a134c3-c8cb-4cda-8ca0-f4e2e1a2dccc.png",
+      "sha256": "a82ffa9aeb8edf786cdb4d8af10cbd21caee2f22afe45e7cc665b55d1c99b5e7",
+      "label": "截图4-1 标准化对照配置"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q4\\batch_02\\codex-clipboard-afa3a8e0-5383-40a9-9cf2-399dc60bfc00.png",
+      "sha256": "7588bc872a88c6bfa7c6c7d44b65263088d48443fe0771b1438fff733ee3c642",
+      "label": "截图4-2 measure_once计时函数"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q4\\batch_01\\codex-clipboard-ae222706-908e-4071-bdba-3e939620ae7e.png",
+      "sha256": "91a33d0cf0d9c2398c7a1477295967facf9d1db38d5cb557bdc0a6769b13b3d3",
+      "label": "截图4-3 执行与计时核心代码"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q4\\batch_01\\codex-clipboard-7d044b88-6dfd-4a87-8707-d734cac9b7ae.png",
+      "sha256": "17e84298de18805529c979d8c67ca79054ca3656d812d3fabfb81ecf7a3e8ae2",
+      "label": "截图4-4 正式运行记录（前27条）"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q4\\batch_01\\codex-clipboard-2ef0eae8-355a-496d-91b4-548a5b11b708.png",
+      "sha256": "8621de0d94bbda5584c886abee2fae72fcc997669fcb732d49c86defb12f6deb",
+      "label": "截图4-5 正式运行记录（后13条）"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q4\\batch_01\\codex-clipboard-c9801885-a87d-4823-b7b9-63aa8ab54b98.png",
+      "sha256": "19f8a2aa145975a8e9dad0cee5d0f01d39f6310adcc4c18b628f7e7eaa289fa5",
+      "label": "截图4-6 结果汇总与变化计算代码"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q4\\batch_01\\codex-clipboard-768b9fed-1cba-455a-a442-2c67d1ab6664.png",
+      "sha256": "9b82fabd04ee697f451e7b6ec01588e8ed1d930f623a8bc83cce2ae829958d04",
+      "label": "截图4-7 总体指标与耗时汇总结果"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q5\\batch_01\\codex-clipboard-d814c65f-686f-4f64-b4a7-057d928042e6.png",
+      "sha256": "2023c8761e648fe99df5d7bea07567053c9ec2bac89018ca594b36b82e26bb8d",
+      "label": "截图5-1 参数范围及固定设置"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q5\\batch_01\\codex-clipboard-0edf29ec-e584-4b6c-9157-4a07345cc788.png",
+      "sha256": "e8c344d2477ccc0cd01b8c381e6d034c731525e34d99149ebbd1717b0441a757",
+      "label": "截图5-2 参数扫描方案输出"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q5\\batch_01\\codex-clipboard-e1b86156-4785-4487-90ad-8f138b2d8e0d.png",
+      "sha256": "2501b0fde8bf67f68b3d5312e6c23aede36fe7336f4647ce8949215446ace488",
+      "label": "截图5-3 单候选五折拟合与评价"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q5\\batch_01\\codex-clipboard-f4cbf291-4d69-429d-88ce-c2f51b8031da.png",
+      "sha256": "2a94a987a75837a08d9bb246f2bf65fec1391d98f9b415c4c5686d769fb3ce71",
+      "label": "截图5-4 参数扫描执行"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q5\\batch_01\\codex-clipboard-33748151-1051-4323-9940-95f3ef13b978.png",
+      "sha256": "be72a84f800d7d8a2fafda04466cb4fdde6155130461000ead95d849f2dffd04",
+      "label": "截图5-5 47个候选的执行记录"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q5\\batch_01\\codex-clipboard-9cebdeef-40ee-4675-af7d-2df894e767e7.png",
+      "sha256": "ef7524ea97e0fc5bc7864d354dd85b907f43c9bf88595c9231ba8d5dcbf6bae7",
+      "label": "截图5-6 参数选择与统计核心代码"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q5\\batch_01\\codex-clipboard-cd534383-622c-493e-bef8-ac5b32b63884.png",
+      "sha256": "6fd5f8e377bb5fbd2ba43f0823578c26276196a8f4404ebd448d8939a124611c",
+      "label": "截图5-7 折内推荐输出"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q7\\batch_01\\codex-clipboard-7efe1a43-f93b-4e32-82d3-ab602813635f.png",
+      "sha256": "7c7872100c332c5f558f4e6ea4263fab15d70d6cdaa827c9d3a91dd0ca639ea8",
+      "label": "截图7-1 类别权重与少数类组定义"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q7\\batch_02\\codex-clipboard-f259c6b4-f245-48fc-a166-e1d0c8ccdd7e.png",
+      "sha256": "212e0bb06117df371dae8d0659e3bcaadc67b0c26d80d40355aa7d2ed6f94923",
+      "label": "截图7-2 fit_and_predict拟合及权重核验函数"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q7\\batch_03\\codex-clipboard-aecda910-f420-4b19-87c1-e815857529e0.png",
+      "sha256": "85136f2d2802e72e07b5bd418c109ffd946d38ed02caffc07a389bdceaa28b15",
+      "label": "截图7-3 五折验证与差值计算完整补图"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q7\\batch_01\\codex-clipboard-07f1f11a-cb0d-4ba4-96aa-23ab68f0dea1.png",
+      "sha256": "1fffb9cb89a0b3be2c1968b88a8512e917fe5ed430c97d7d73d275d5863782c2",
+      "label": "截图7-4 原五折验证及差值输出（完整代码见前图）"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q7\\batch_01\\codex-clipboard-7d5571c4-988b-4715-b260-3cddefa142ec.png",
+      "sha256": "4a65605735c5c2c5b63125d2333e07054fa257a59e1b2c5ac43bbf937a489464",
+      "label": "截图7-5 完整训练集拟合及测试评价"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q7\\batch_01\\codex-clipboard-596f5cd8-bec2-4143-ade8-9c4332d91650.png",
+      "sha256": "4737a721abfd48468dfe1732986d717b351c56725b144e83efff60d3ce6003ec",
+      "label": "截图7-6 总体与逐类测试指标"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q7\\batch_01\\codex-clipboard-b456164d-5d5e-4824-bc1b-1341a06b008b.png",
+      "sha256": "69ddb12e49a0ebf11c7d35385e6ef6d1dbfbe98f0b4f1c6872e65553b606f63e",
+      "label": "截图7-7 少数类分组比较代码"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q7\\batch_01\\codex-clipboard-80b60b7c-2bc3-4849-8b03-04abebc802fe.png",
+      "sha256": "09bf4cf0510fb3f35c94c80989042e767a3a1dccdb571ceb04ca5dd2640f68b2",
+      "label": "截图7-8 逐类差值与分组结果"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q8\\batch_01\\codex-clipboard-f4db75f3-78c6-4341-bd10-685c1582bb76.png",
+      "sha256": "3898100e0d473e426689869aec22dd5e244fecfef3e54307f7f349438e3eefc4",
+      "label": "截图8-1 仅凭验证选择gamma及结果"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q8\\batch_01\\codex-clipboard-a237ed4c-3f84-44f7-9518-5b9c572eccc6.png",
+      "sha256": "04d6fb7702a070fe53b74bc6980687dc8a5b37fea5f702371890a6d95ca447f0",
+      "label": "截图8-2 完整训练与测试曲线核心代码"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q8\\batch_01\\codex-clipboard-ce2c1818-29e6-484a-afff-8fa88e2fc97c.png",
+      "sha256": "ed12b95c1fd69ff6248efcfe880ffe0b6dfec5dde842509fd7fdf59905f14914",
+      "label": "截图8-3 七个参数的实际训练及测试得分"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\materials\\q8\\batch_01\\codex-clipboard-bf0eaa0a-18ee-44e5-b1fd-412a82fe49b0.png",
+      "sha256": "da11110e113849fd3e437a4e0ed72b843d70a12b4c611344c91bdb2c70bb0d97",
+      "label": "截图8-4 验证证据合并与泛化差距"
+    }
+  ],
+  "figures": [
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\runs\\20261020_221259_7f297c\\figures\\q1_train_distribution.png",
+      "sha256": "309021f98ab38cb83ea82db473203d27ae37424a8f1885f296f551776bdf5929",
+      "label": "图1-1 训练集类别分布"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\q2_theory_from_q1\\q2_constant_metrics.png",
+      "sha256": "8ec0e67326f15ae33b89a4c615b3d0f8a73055ebbb39ce491686022198dccb81",
+      "label": "图2-1 常数预测的指标对比"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\q3_runs\\20261021_111602_87b2fd\\figures\\q3_overall.png",
+      "sha256": "427f5bd22747f640c64339814f28db10a24d112c1506cf54398f636f5c2c0dc7",
+      "label": "图3-1 默认模型总体指标"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\q3_runs\\20261021_111602_87b2fd\\figures\\q3_per_class.png",
+      "sha256": "51e4976335ab52418067f13f08bdd86021d31dffd2ebe0f8d19dc0af293efa5d",
+      "label": "图3-2 默认模型逐类表现"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\q4_runs\\20261021_122610_cb3b24\\figures\\q4_quality.png",
+      "sha256": "6087de0effa6451738735162ebe85c65700940fc69f14605e37c7e460a4b715f",
+      "label": "图4-1 标准化前后预测质量"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\q4_runs\\20261021_122610_cb3b24\\figures\\q4_timing.png",
+      "sha256": "60d12f1a11dd77528098938b610b37094f1ffe82b7e17a7ec16ee4379e2e2211",
+      "label": "图4-2 标准化前后的训练与预测耗时"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\q5_runs\\20261021_124751_b53362\\figures\\q5_lr.png",
+      "sha256": "3800caab200fb01b266ee623a9cbf7fb9a12a6528bb3ed18f2ac173d05ad3ccc",
+      "label": "图5-1 逻辑回归的参数影响"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\q5_runs\\20261021_124751_b53362\\figures\\q5_tree.png",
+      "sha256": "abf95e07a2dc3d617cbbd8420291d8fe1fa0adb81176b5197c053c0d819e0811",
+      "label": "图5-2 决策树的参数影响"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\q5_runs\\20261021_124751_b53362\\figures\\q5_knn.png",
+      "sha256": "977f7e65c4053a379829a0a813c82ee44164a388a65e295e4405401b801655df",
+      "label": "图5-3 KNN的参数影响"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\q5_runs\\20261021_124751_b53362\\figures\\q5_svc.png",
+      "sha256": "d43ab56c76a866621459e4deb801e853baa17bc37969c25cb3b0968962fb4a07",
+      "label": "图5-4 SVC的参数影响"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\q7_runs\\20261021_130908_69c906\\figures\\q7_overall.png",
+      "sha256": "103902fc39715a7e4795a543135fafa73092a50e85a4cf5dc975bc967411ff24",
+      "label": "图7-1 类别权重对总体指标的影响"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\q7_runs\\20261021_130908_69c906\\figures\\q7_per_class.png",
+      "sha256": "bf47313fe94b8001d2245e6dd82be2f53eaf7f7bf62dda8c050af535fee9229b",
+      "label": "图7-2 类别权重对逐类Recall与F1的影响"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\q8_runs\\20261021_132220_50e07c\\figures\\q8_train_test.png",
+      "sha256": "b1e6c26d0af71af2111cf145d085f5cb1cfc8853a2bf29772256569dcd55a249",
+      "label": "图8-1 完整训练集与测试集macro-F1"
+    },
+    {
+      "path": "D:\\Python for Data Analysis\\notebooks\\imbalanced_classification\\q8_runs\\20261021_132220_50e07c\\figures\\q8_validation.png",
+      "sha256": "05f43ae7dfd6951f1efd0ac371f53d72e22b4b9ffd1231273d2d99e2be780e68",
+      "label": "图8-2 训练内部验证与拟合程度"
+    }
+  ],
+  "tables": [
+    {
+      "label": "表1-1 实际类别计数与训练占比",
+      "rows": 10
+    },
+    {
+      "label": "表2-1 三种平均方式的理论公式",
+      "rows": 3
+    },
+    {
+      "label": "表2-2 逐类理论代入值与实际输出",
+      "rows": 10
+    },
+    {
+      "label": "表2-3 三种平均指标的实际数值",
+      "rows": 3
+    },
+    {
+      "label": "表3-1 默认模型测试集表现",
+      "rows": 4
+    },
+    {
+      "label": "表4-1 标准化前后的总体指标与平均耗时",
+      "rows": 4
+    },
+    {
+      "label": "表5-1 逻辑回归 C扫描的五折得分",
+      "rows": 6
+    },
+    {
+      "label": "表5-2 逻辑回归 l1_ratio扫描的五折得分",
+      "rows": 5
+    },
+    {
+      "label": "表5-3 决策树 max_depth扫描的五折得分",
+      "rows": 7
+    },
+    {
+      "label": "表5-4 决策树 min_samples_leaf扫描的五折得分",
+      "rows": 6
+    },
+    {
+      "label": "表5-5 KNN n_neighbors扫描的五折得分",
+      "rows": 7
+    },
+    {
+      "label": "表5-6 KNN p扫描的五折得分",
+      "rows": 4
+    },
+    {
+      "label": "表5-7 SVC C扫描的五折得分",
+      "rows": 5
+    },
+    {
+      "label": "表5-8 SVC gamma扫描的五折得分",
+      "rows": 7
+    },
+    {
+      "label": "表5-9 各单参数扫描的推荐值",
+      "rows": 8
+    },
+    {
+      "label": "表7-1 类别权重的验证与测试总体指标",
+      "rows": 2
+    },
+    {
+      "label": "表7-2 逐类Recall及F1对比",
+      "rows": 10
+    },
+    {
+      "label": "表7-3 少数类及多数类分组表现",
+      "rows": 4
+    },
+    {
+      "label": "表8-1 完整训练、测试与内部验证macro-F1",
+      "rows": 7
+    }
+  ],
+  "output": "D:\\yangz\\大三上\\机器学习\\刘阳_有监督不平衡分类作业报告_审阅版.docx",
+  "source_template_unchanged": true
+}

@@ -78,6 +78,7 @@
 │   └── homework2_railway/
 │       ├── README.md
 │       ├── *.docx / *.pdf   #   报告成品、作业要求
+│       ├── build/           #   build_final_report.py 报告构建脚本
 │       ├── figures/         #   5 组最终分析图（R 生成）
 │       ├── build_manifests/ #   构建与核验清单
 │       └── 运行说明/        #   24 篇分阶段运行说明

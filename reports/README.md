@@ -29,6 +29,8 @@
 | `第一次作业/`（4 个文件） | `homework1_imbalanced_classification/` | 全量迁入 |
 | `报告制作/`（92M，282 文件） | `homework1_imbalanced_classification/build/` | 迁入 26 个脚本/清单/封面素材；254 张页面 PNG 与 3 份排版检查 PDF 未迁入 |
 | `第二次作业/`（报告与说明） | `homework2_railway/` | 迁入报告、24 篇运行说明、5 组最终图、4 份构建清单 |
+| `第二次作业/railway_analysis/scripts/build_final_report.py` | `homework2_railway/build/` | 报告构建脚本，迁入时改为仓库内相对路径 |
+| `第二次作业/railway_analysis/scripts/{test_*,probe_*,build_*_notebook,audit_pilot}.py`（26 个） | `notebooks/railway_analysis/scripts/` | 开发与测试工具，此前未迁入，补齐 |
 | `第二次作业/railway_analysis/{data,evidence,config,environment,docs,scripts}` | `notebooks/railway_analysis/` | 此前已迁移，逐字节一致，本次不重复 |
 | `第二次作业/railway_analysis/reports/qa/`（1283 张，490M） | — | 未迁入，属排版检查中间件 |
 | `第二次作业/railway_analysis/figures/assistant_stage1d_quality_*` | — | 未迁入，属 AI 试跑图，报告正文未使用 |

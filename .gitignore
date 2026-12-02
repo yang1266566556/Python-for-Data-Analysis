@@ -14,6 +14,8 @@ __pycache__/
 build/
 dist/
 *.egg-info/
+# 例外：reports/ 下的 build/ 是报告构建脚本目录，不是 Python 打包产物
+!reports/**/build/
 
 # Local environments
 .venv/
