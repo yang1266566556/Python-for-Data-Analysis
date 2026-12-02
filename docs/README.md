@@ -14,8 +14,8 @@
 |---|---|---|
 | `docs/README.md` | 本文件：文档入口、章节对照、命名与维护约定 | 手动 |
 | `docs/机器学习课件代码学习笔记.md` | 主笔记（课件代码转录、讲解、适配脚本说明、图表解读） | 手动 |
-| `docs/code/` | 27 个可运行脚本，与笔记各节一一对应 | 手动 |
-| `docs/assets/figures/` | 59 张图，**全部由脚本生成**，请勿手改 | 脚本生成 |
+| `docs/code/` | 28 个可运行脚本，与笔记各节一一对应 | 手动 |
+| `docs/assets/figures/` | 61 张图，**全部由脚本生成**，请勿手改 | 脚本生成 |
 | `docs/output/` | 脚本产物（xlsx / csv），可随时删除重建 | 脚本生成 |
 | `docs/tools/check_docs.py` | 链接与锚点自检脚本 | 手动 |
 
@@ -50,7 +50,7 @@
 | 第 2 章 机器学习工具包 | [§4](机器学习课件代码学习笔记.md#4-第-2-章--机器学习工具包) | `ch02_*.py`（7 个） | `Unit2-pandas.ipynb`、`Unit2-Numpy.ipynb`、`Unit2-Scipy.ipynb` |
 | 第 3 章 有监督回归器 | [§5](机器学习课件代码学习笔记.md#5-第-3-章--有监督回归器) | `ch03_*.py`（4 个） | `Unit3-Linear Regression & Decisontree.ipynb`、`Unit3-k Nearest.ipynb` |
 | 第 4 章 有监督分类器 | [§6](机器学习课件代码学习笔记.md#6-第-4-章上-有监督分类器) | `ch04_classifier_comparison_iris.py` | — |
-| 第 4 章 分类质量评价与不平衡分类 | [§7](机器学习课件代码学习笔记.md#7-第-4-章下-分类质量评价与不平衡分类) | `ch04_classification_metrics_imbalance.py`、`ch04_overfitting_complexity.py` | `homework1`–`8`，[不平衡分类专题](../notebooks/imbalanced_classification/README.md) |
+| 第 4 章 分类质量评价与不平衡分类 | [§7](机器学习课件代码学习笔记.md#7-第-4-章下-分类质量评价与不平衡分类) | `ch04_classification_metrics_imbalance.py`、`ch04_overfitting_complexity.py`、`ch04_04_resampling.py` | `homework1`–`8`，[不平衡分类专题](../notebooks/imbalanced_classification/README.md) |
 | 第 5 章 神经网络 | [§8](机器学习课件代码学习笔记.md#8-第-5-章--神经网络) | `ch05_mlp_from_scratch.py` | — |
 | 第 6 章 智能计算 | [§9](机器学习课件代码学习笔记.md#9-第-6-章--智能计算) | `ch06_*.py`（4 个） | — |
 | 第 7 章 数据预处理 | [§10](机器学习课件代码学习笔记.md#10-第-7-章--数据预处理) | `ch07_data_cleaning_feature_selection.py`、`ch07_pca_dimensionality_reduction.py`、`ch07_03_lda_mds_tsne.py` | `hw02_07_dimensionality_reduction.ipynb` |
@@ -131,4 +131,4 @@ python docs/tools/check_docs.py --verbose
 | `notebooks/railway_stage1*.ipynb`（3 个） | 第二次作业的早期版本，由 `hw02_*` 取代，仅作过程记录 |
 | `docs/output/` 是否纳入版本库 | 属可重建产物，当前保留作为复现证据 |
 | 第 5、10–13 章「全章无代码」的结论 | 已逐页核对 744 页（2026-12-02），见主笔记 §15.2 第 1 条 |
-| 第 4 章（下）p84–99 重采样 | 已核对为示意图，无代码 |
+| 第 4 章（下）p84–99 重采样 | 课件为示意图；已用 imbalanced-learn 补实现（§7.5） |

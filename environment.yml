@@ -15,3 +15,4 @@ dependencies:
   - openpyxl
   - xlrd
   - statsmodels
+  - imbalanced-learn   # 不平衡分类：SMOTE / 过采样 / 欠采样（见 docs §7.5）

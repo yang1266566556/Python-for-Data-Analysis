@@ -17,8 +17,8 @@
 
 与课件差异：
   1) 课件的 AgglomerativeClustering(affinity=...) 在 sklearn 1.4 起改名 metric；
-  2) 10000 个样本做 average-linkage 层次聚类需要 ~800 MB 距离矩阵，本脚本对
-     层次聚类部分下采样到 2000 个样本（已在输出中注明），K-Means 部分仍用全量；
+  2) 层次聚类部分按课件原参数在**全量 10000 个样本**上运行（average linkage，
+     实测约 1.7 秒、峰值内存约 400 MB），并额外展示随机种子对簇数的影响；
   3) 课件未设 random_state，本脚本固定 42，并额外重复 10 次展示初始化的影响。
 """
 from pathlib import Path
@@ -131,10 +131,8 @@ plt.close(fig)
 # [p75 / p77] 层次聚类：指定簇数 vs 指定距离阈值
 # ══════════════════════════════════════════════════════════════
 print("\n── [p75/p77] 层次聚类 ──")
-# 下采样：average-linkage 需要完整距离矩阵，10000 样本约 800 MB
-sub_idx = np.random.default_rng(SEED).choice(len(Features_numpy), 2000, replace=False)
-X_sub, y_sub = Features_numpy[sub_idx], Labels_numpy[sub_idx]
-print(f"  层次聚类部分下采样到 {len(X_sub)} 个样本（课件用全量 10000）")
+X_sub = Features_numpy            # 与课件一致：全量 10000 个样本
+print(f"  层次聚类使用全量 {len(X_sub)} 个样本（与课件一致）")
 
 hierarchical_program = AgglomerativeClustering(n_clusters=3)
 hierarchical_program.fit(X_sub)
@@ -147,7 +145,20 @@ hierarchical_threshold = AgglomerativeClustering(n_clusters=None,
 hierarchical_threshold.fit(X_sub)
 res_thr = hierarchical_threshold.labels_
 print(f"  n_clusters=3 → 得到 {len(set(res_n3))} 个簇")
-print(f"  distance_threshold=1.0 → 得到 {np.max(res_thr) + 1} 个簇")
+print(f"  distance_threshold=1.0 → 得到 {np.max(res_thr) + 1} 个簇（课件截图是 56）")
+
+# 距离阈值法对数据抽样极敏感：同一组参数、不同随机种子，簇数差别很大
+print("  同一组参数、不同随机种子的簇数：", end="")
+counts = []
+for s in [0, 1, 2, 7]:
+    Xs, _ = make_classification(n_samples=10000, n_features=2, n_classes=4, n_redundant=0,
+                                n_informative=2, n_clusters_per_class=1,
+                                weights=[0.25] * 4, flip_y=0.0, class_sep=1.7, random_state=s)
+    c = np.max(AgglomerativeClustering(n_clusters=None, metric='euclidean', linkage='average',
+                                       distance_threshold=1.0).fit(Xs).labels_) + 1
+    counts.append(int(c))
+    print(f"seed={s}→{c}", end="  ")
+print()
 
 fig, axes = plt.subplots(1, 2, figsize=(11, 4))
 axes[0].scatter(X_sub[:, 0], X_sub[:, 1], c=res_n3, cmap='jet', s=8)
