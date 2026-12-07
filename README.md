@@ -1,208 +1,58 @@
-# Python 数据分析
+# Python for Data Analysis
 
-这是一个基于 Jupyter Notebook 的数据分析学习项目，配置了专用的 Conda 环境。
+**Python 数据分析与机器学习课程实验。** 从 NumPy、pandas 和统计计算到监督学习、降维与聚类。课件笔记、Jupyter 实验与报告分开维护，便于从概念找到代码，也便于从结果向回追溯。
 
-## 项目简介
+[课件与代码](docs/README.md) · [课程实验](#课程实验) · [环境与启动](#环境与启动) · [报告索引](reports/README.md)
 
-本项目包含数据分析相关的学习笔记和实践代码，涵盖以下主题：
+![阅读路线：课件与脚本、Notebook 实验、报告与证据。](docs/assets/readme-map.svg)
 
-- **NumPy** - 数值计算库
-- **SciPy** - 科学计算库
-- **Pandas** - 数据处理与分析
-- **机器学习** - 线性回归、决策树、K近邻等算法
-- **不平衡分类** - 类别不平衡问题的处理方法
-- **铁路网络分析** - 日期约束行程、时间矩阵、降维与聚类
-- **数据可视化** - 使用 Matplotlib/Seaborn 进行图表绘制
-- **课程报告** - 两次作业的报告成品、构建脚本与核验记录（`reports/`）
+## 选一个入口
 
-## 文档
+| 目标 | 从哪里开始 | 内容 |
+| :--- | :--- | :--- |
+| 跟着课件学 | [机器学习课件代码学习笔记](docs/机器学习课件代码学习笔记.md) | 章节讲解、代码适配和图表解读 |
+| 跑章节示例 | [配套 Python 脚本](docs/code/) | 以章节和主题命名的独立脚本 |
+| 阅读原始实验 | [Jupyter Notebook 目录](notebooks/) | 个人练习、课程作业和原始运行记录 |
+| 查看结论与证据 | [课程报告](reports/README.md) | 成品、图表、构建脚本以及核验记录 |
 
-课件代码整理与学习笔记位于 [`docs/`](docs/)，入口为 [docs/README.md](docs/README.md)。
+## 课程实验
 
-| 文档 | 说明 |
-|---|---|
-| [docs/README.md](docs/README.md) | 文档索引：目录职责、课件章节对照表、命名与维护约定 |
-| [机器学习课件代码学习笔记.md](docs/机器学习课件代码学习笔记.md) | 主笔记：第 2–13 章课件代码转录、逐段讲解、适配脚本与图表解读 |
-| [docs/code/](docs/code/) | 24 个可运行脚本，与笔记各节一一对应 |
-| [docs/tools/check_docs.py](docs/tools/check_docs.py) | 文档链接与锚点自检 |
-| [skills/pdf-to-notes/](skills/pdf-to-notes/SKILL.md) | 「PDF → 结构化笔记」工作流（文字抽取 / 看图转录 / 代码适配），跨 Agent 可用（Codex / Claude Code / WorkBuddy） |
+| 专题 | 实验方法 | 实验和报告 |
+| :--- | :--- | :--- |
+| **有监督不平衡分类** | 建立常数基线，比较分类器，考察标准化、类权重与超参数对结果的影响 | [专题说明](notebooks/imbalanced_classification/README.md) · [报告](reports/homework1_imbalanced_classification/README.md) |
+| **铁路网络降维与聚类** | 从多站点行程构造时间矩阵，通过 MDS、UMAP 等方法降维，对照站点地理关系并检验聚类 | [专题说明](notebooks/railway_analysis/README.md) · [报告](reports/homework2_railway/README.md) |
 
-> 使用 AI Agent 协作时，先读 [AGENTS.md](AGENTS.md)（项目约定）与 [skills/pdf-to-notes/SKILL.md](skills/pdf-to-notes/SKILL.md)（工作流）。
+### 结果预览
 
-> `docs/` 是**课件整理**，`notebooks/` 是**个人练习与作业**，两者分开维护、互不覆盖。章节对照见 [docs/README.md 第 3 节](docs/README.md#3-课件章节对照表)。
+| 分类阈值示例 | 铁路行程时间矩阵 |
+| :--- | :--- |
+| [![课件示例：分类阈值扫描](docs/assets/figures/ch04_fig5_threshold_sweep.png)](docs/assets/figures/ch04_fig5_threshold_sweep.png) | [![铁路实验：34 节点有向模型历时矩阵](reports/homework2_railway/figures/final_problem1_20261114/fig1_raw_directed34_final.png)](reports/homework2_railway/figures/final_problem1_20261114/fig1_raw_directed34_final.png) |
+| 来自配套课件脚本，第 4 章。 | 来自铁路专题保留的 34 节点批次，为模型历时而非现场计时。 |
 
-## 项目结构
+点击图片可查看原图。两图各自使用所属章节或实验的口径，不构成跨实验比较。
 
-```
-.
-├── environment.yml          # Conda 环境配置
-├── start-jupyter.ps1        # Jupyter 启动脚本 (PowerShell)
-├── start-jupyter.bat        # Jupyter 启动脚本 (批处理)
-├── fix-open-design-dsh-credentials.ps1
-├── docs/                    # 课件整理：笔记、脚本、图（入口 docs/README.md）
-│   ├── README.md            #   文档索引与维护约定
-│   ├── 机器学习课件代码学习笔记.md
-│   ├── code/                #   24 个可运行脚本（ch02–ch10_13）
-│   ├── assets/figures/     #   51 张图（由脚本生成）
-│   ├── output/              #   脚本产物（xlsx / csv）
-│   └── tools/               #   文档自检脚本
-├── notebooks/               # Jupyter 笔记目录（个人练习与作业）
-│   ├── Unit2-Numpy.ipynb
-│   ├── Unit2-Scipy.ipynb
-│   ├── Unit2-pandas.ipynb
-│   ├── Unit3-*.ipynb
-│   ├── homework*.ipynb
-│   ├── hw02_*.ipynb          # 第二次作业：按原编号排列的8份Notebook
-│   ├── railway_analysis/    # 第二次作业的脚本、数据及固定实验结果
-│   │   ├── common.py
-│   │   ├── requirements.txt
-│   │   ├── scripts/
-│   │   ├── data/
-│   │   ├── evidence/
-│   │   └── README.md
-│   ├── MNIST.train.csv
-│   ├── MNIST.test.csv
-│   ├── imbalanced_classification/   # 不平衡分类专题
-│   │   ├── q1_initialization.py
-│   │   ├── q2_constant_baseline.py
-│   │   ├── q3_default_classifiers.py
-│   │   ├── q4_standardization_timing.py
-│   │   ├── q5_parameter_validation.py
-│   │   ├── q7_class_weight.py
-│   │   ├── q8_gamma_curves.py
-│   │   └── *.R            # R 语言绘图脚本
-│   └── ...
-├── reports/                 # 课程报告成品与构建流水线（入口 reports/README.md）
-│   ├── README.md            #   报告索引、迁移记录、构建依赖
-│   ├── homework1_imbalanced_classification/
-│   │   ├── README.md        #   交付物清单、复现步骤、已知限制
-│   │   ├── *.docx / *.pdf   #   报告成品、作业要求、封面
-│   │   └── build/           #   build_report.py 及 QA/渲染脚本、清单与核验记录
-│   └── homework2_railway/
-│       ├── README.md
-│       ├── *.docx / *.pdf   #   报告成品、作业要求
-│       ├── build/           #   build_final_report.py 报告构建脚本
-│       ├── figures/         #   5 组最终分析图（R 生成）
-│       ├── build_manifests/ #   构建与核验清单
-│       └── 运行说明/        #   24 篇分阶段运行说明
-├── archive/                 # 一次性工程产物留档
-│   └── 2026-11-13_homework_cleanup/
-└── selflove-work/           # 图像处理工作目录
-    └── photo-8f431107/
-        └── analyze.py      # 图像分析与色卡匹配
-```
+## 环境与启动
 
-## 环境配置
+安装 Anaconda 或 Miniconda，在仓库根目录运行：
 
-### 环境要求
-
-- Anaconda 或 Miniconda
-- Python 3.11+
-
-### 创建环境
-
-```powershell
-# 使用 conda 命令创建环境
+```bash
 conda env create -f environment.yml
-
-# 或使用 conda.bat（Windows）
-D:\anaconda\condabin\conda.bat env create -f environment.yml
-```
-
-### 激活环境
-
-```powershell
 conda activate pda312
+jupyter notebook --notebook-dir notebooks
 ```
 
-## 启动 Jupyter Notebook
+[environment.yml](environment.yml) 配置 Python 3.12 和通用学习依赖。Windows 也可运行仓库的 [PowerShell 启动脚本](start-jupyter.ps1) 或 [批处理启动脚本](start-jupyter.bat)。
 
-### 方法一：使用启动脚本
+铁路专题额外依赖和固定数据批次见 [专题复现说明](notebooks/railway_analysis/README.md) 与 [requirements.txt](notebooks/railway_analysis/requirements.txt)。历史采集窗口已结束；查阅原实验请选择保留产物，不将新抓取的数据当作同一批。
 
-```powershell
-cd "D:\Python for Data Analysis"
-.\start-jupyter.ps1
-```
+## 结构与维护
 
-### 方法二：手动启动
-
-```powershell
-D:\anaconda\condabin\conda.bat run -n pda312 jupyter notebook --notebook-dir "D:\Python for Data Analysis\notebooks" --ServerApp.use_redirect_file=False
-```
-
-启动后，浏览器会自动打开 Jupyter 界面。如果浏览器没有自动打开，请使用终端中显示的 HTTP 地址（含 token）访问。
-
-## 主要内容
-
-### 基础教程 (Unit2)
-
-| 文件 | 说明 |
-|------|------|
-| `Unit2-Numpy.ipynb` | NumPy 数组操作与向量化计算 |
-| `Unit2-Scipy.ipynb` | SciPy 科学计算基础 |
-| `Unit2-pandas.ipynb` | Pandas 数据框操作 |
-
-### 机器学习 (Unit3)
-
-| 文件 | 说明 |
-|------|------|
-| `Unit3-Linear Regression & Decisiontree.ipynb` | 线性回归与决策树 |
-| `Unit3-k Nearest.ipynb` | K近邻算法 |
-
-### 作业练习
-
-| 作业 | Notebook入口 | 专题说明 | 报告 |
-|---|---|---|---|
-| 第一次：有监督不平衡分类 | `homework1`、`2`、`3`、`4`、`5`、`7`、`8` | [不平衡分类作业](notebooks/imbalanced_classification/README.md) | [reports/homework1](reports/homework1_imbalanced_classification/README.md) |
-| 第二次：铁路网络降维与聚类 | `hw02_01` 至 `hw02_08` | [铁路分析作业](notebooks/railway_analysis/README.md) | [reports/homework2](reports/homework2_railway/README.md) |
-
-两组作业均采用“Notebook阅读入口＋专题目录”的组织方式；具体环境、固定数据批次及运行限制以各专题说明为准。
-
-### 课程报告
-
-`reports/` 存放报告**成品**（DOCX/PDF）、构建脚本、最终图表与核验记录，入口见 [reports/README.md](reports/README.md)。报告不复制实验数据，构建时直接引用 `notebooks/` 下的固定实验批次：
-
-| 报告 | 规模 | 构建脚本 |
-|---|---|---|
-| 第一次作业：有监督不平衡分类问题求解 | 68 页 / 37 截图 / 14 图 / 19 表 | `reports/homework1_imbalanced_classification/build/build_report.py` |
-| 第二次作业：流形学习与空间聚类 | 5 组最终图 / 24 篇运行说明 | 图表由 `notebooks/railway_analysis/scripts/*.R` 生成 |
-
-`archive/` 存放一次性工程产物（如 [2026-11-13 作业入口整理](archive/2026-11-13_homework_cleanup/README.md)），仅供追溯，不参与运行。
-
-### 不平衡分类专题
-
-包含完整的类别不平衡问题分析流程：
-- 数据探索与可视化
-- 基准模型建立
-- 特征标准化
-- 超参数调优
-- 类别权重调整
-- 学习曲线分析
-
-### 铁路网络分析专题
-
-第二次作业按数据采集与矩阵构建、降维与地理对齐、聚类与稳定性评价展开。`notebooks/railway_analysis/` 保存脚本、原始响应、处理矩阵及已有实验结果，Notebook通过公共模块定位项目，不依赖原机器的盘符。
-
-该作业使用Python 3.12，完整依赖见 [requirements.txt](notebooks/railway_analysis/requirements.txt)。根目录 `environment.yml` 是公共学习环境，不能替代各作业的专用依赖说明。原2026年11月采集窗口已结束；保留结果可直接阅读，运行实验会生成新批次，详见专题README。
-
-## 依赖项
-
-核心依赖（参见 `environment.yml`）：
-
-- numpy
-- scipy
-- pandas
-- scikit-learn
-- matplotlib
-- seaborn
-- jupyter
-
-## 注意事项
-
-1. 确保已正确安装 Anaconda 并配置好环境变量
-2. 启动脚本会直接在浏览器中打开 Jupyter，避免了临时重定向文件导致的问题
-3. 使用完成后保持终端窗口开启
+- [`docs/`](docs/README.md)：课件整理、配套脚本、生成图与[文档自检](docs/tools/check_docs.py)。
+- [`notebooks/`](notebooks/)：个人练习、课程作业与固定实验输入。
+- [`reports/`](reports/README.md)：报告成品、构建流程与结果核验。
+- [`skills/pdf-to-notes/`](skills/pdf-to-notes/SKILL.md)：PDF 转结构化笔记的维护流程。[AGENTS.md](AGENTS.md) 记录本仓库的协作规则。
+- [`archive/`](archive/)：历史整理记录，不参与正常运行。
 
 ## 许可证
 
-本项目仅供学习交流使用。
+仓库许可证见 [木兰宽松许可证，第 2 版](LICENSE)。引用课程材料或第三方数据时，应分别核对原材料的来源和相关使用条款。
