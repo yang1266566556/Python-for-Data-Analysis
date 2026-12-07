@@ -10,5 +10,5 @@
 <path d="M55 319h45" stroke="#f5c866" stroke-width="3"/>
 <g fill="#242e4c" stroke="#677394"><rect x="546" y="63" width="600" height="88" rx="12"/><rect x="546" y="170" width="600" height="88" rx="12"/><rect x="546" y="275" width="600" height="88" rx="12"/></g>
 <g font-size="27" font-family="Consolas,monospace" font-weight="700"><text x="578" y="113" fill="#f5c866">docs/</text><text x="578" y="220" fill="#b3c3ff">notebooks/</text><text x="578" y="326" fill="#9bdcce">reports/</text></g>
-<g fill="#f1f3fb" font-size="21"><text x="790" y="113">Course notes &amp; runnable scripts</text><text x="790" y="220">Exercises &amp; experiments</text><text x="790" y="326">Findings &amp; evidence</text></g>
+<g fill="#f1f3fb" font-size="21"><text x="790" y="113">Notes &amp; runnable scripts</text><text x="790" y="220">Exercises &amp; experiments</text><text x="790" y="326">Findings &amp; evidence</text></g>
 </g></svg>
