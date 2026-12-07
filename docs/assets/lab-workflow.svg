@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="289" viewBox="0 0 600 289" role="img" aria-labelledby="t d"><title id="t">Notebook 证据索引</title><desc id="d">每个专题有三处入口：输入或数据划分、执行与分析、保存的结果和报告。分两条独立证据链阅读，不跨实验比较指标。</desc>
+<rect x="0" y="0" width="600" height="289" fill="#f5f3fc" />
+<g font-family="system-ui, 'Noto Sans CJK SC','Microsoft YaHei','Arial',sans-serif"><text x="23" y="38" font-size="23" font-weight="800" fill="#252747" >实验档案 / 两条证据链</text>
+<path d="M23 52L576 52" stroke="#4d4a70" stroke-width="2" fill="none"/>
+<rect x="23" y="67" width="78" height="76" fill="#d5cefb" />
+<text x="62" y="95" font-size="17" font-weight="720" fill="#252747" text-anchor="middle">LAB A</text>
+<text x="62" y="126" font-size="23" font-weight="760" fill="#252747" text-anchor="middle">分类</text>
+<text x="168" y="94" font-size="17" font-weight="630" fill="#4d4a70" text-anchor="middle">输入</text>
+<text x="168" y="125" font-size="21" font-weight="710" fill="#252747" text-anchor="middle">固定样本划分</text>
+<path d="M234 118h18m-6 -5l6 5-6 5" fill="none" stroke="#4d4a70" stroke-width="2"/><text x="323" y="94" font-size="17" font-weight="630" fill="#4d4a70" text-anchor="middle">分析</text>
+<text x="323" y="125" font-size="21" font-weight="710" fill="#252747" text-anchor="middle">分类器比较</text>
+<path d="M391 118h18m-6 -5l6 5-6 5" fill="none" stroke="#4d4a70" stroke-width="2"/><text x="491" y="94" font-size="17" font-weight="630" fill="#4d4a70" text-anchor="middle">档案</text>
+<text x="491" y="125" font-size="21" font-weight="710" fill="#252747" text-anchor="middle">类别表与报告</text>
+<rect x="23" y="169" width="78" height="76" fill="#b6ddd1" />
+<text x="62" y="197" font-size="17" font-weight="720" fill="#252747" text-anchor="middle">LAB B</text>
+<text x="62" y="228" font-size="23" font-weight="760" fill="#252747" text-anchor="middle">铁路</text>
+<text x="168" y="196" font-size="17" font-weight="630" fill="#4d4a70" text-anchor="middle">输入</text>
+<text x="168" y="227" font-size="21" font-weight="710" fill="#252747" text-anchor="middle">固定时间矩阵</text>
+<path d="M234 220h18m-6 -5l6 5-6 5" fill="none" stroke="#4d4a70" stroke-width="2"/><text x="323" y="196" font-size="17" font-weight="630" fill="#4d4a70" text-anchor="middle">分析</text>
+<text x="323" y="227" font-size="21" font-weight="710" fill="#252747" text-anchor="middle">降维与聚类</text>
+<path d="M391 220h18m-6 -5l6 5-6 5" fill="none" stroke="#4d4a70" stroke-width="2"/><text x="491" y="196" font-size="17" font-weight="630" fill="#4d4a70" text-anchor="middle">档案</text>
+<text x="491" y="227" font-size="21" font-weight="710" fill="#252747" text-anchor="middle">图件与报告</text>
+</g></svg>

@@ -1,58 +1,49 @@
 # Python for Data Analysis
 
-**Python 数据分析与机器学习课程实验。** 从 NumPy、pandas 和统计计算到监督学习、降维与聚类。课件笔记、Jupyter 实验与报告分开维护，便于从概念找到代码，也便于从结果向回追溯。
+![Python for Data Analysis：计算实验手册。并列索引不平衡分类和铁路时间矩阵两项课程实验。](docs/assets/lab-cover.svg)
 
-[课件与代码](docs/README.md) · [课程实验](#课程实验) · [环境与启动](#环境与启动) · [报告索引](reports/README.md)
+把一张实验图追溯到它的输入。这里分别保存课程笔记、可单独执行的 Python 示例、Jupyter 作业和固定实验结果。可以从一项方法开始学习，也可以沿着“报告 → 图表 → 结果表”反向核对。
 
-![阅读路线：课件与脚本、Notebook 实验、报告与证据。](docs/assets/readme-map.svg)
+[看两项实验](#两项课程实验) · [试跑距离度量](#先运行一个不依赖数据文件的例子) · [课程笔记与脚本](docs/README.md) · [报告索引](reports/README.md)
 
-## 选一个入口
+## 两项课程实验
 
-| 目标 | 从哪里开始 | 内容 |
-| :--- | :--- | :--- |
-| 跟着课件学 | [机器学习课件代码学习笔记](docs/机器学习课件代码学习笔记.md) | 章节讲解、代码适配和图表解读 |
-| 跑章节示例 | [配套 Python 脚本](docs/code/) | 以章节和主题命名的独立脚本 |
-| 阅读原始实验 | [Jupyter Notebook 目录](notebooks/) | 个人练习、课程作业和原始运行记录 |
-| 查看结论与证据 | [课程报告](reports/README.md) | 成品、图表、构建脚本以及核验记录 |
+![两条证据路径：不平衡分类从固定划分经分类比较到类别表和报告；铁路专题从固定时间矩阵经降维聚类到结果和报告。](docs/assets/lab-workflow.svg)
 
-## 课程实验
+### 实验 A｜类别不平衡时，为什么不只看准确率？
 
-| 专题 | 实验方法 | 实验和报告 |
-| :--- | :--- | :--- |
-| **有监督不平衡分类** | 建立常数基线，比较分类器，考察标准化、类权重与超参数对结果的影响 | [专题说明](notebooks/imbalanced_classification/README.md) · [报告](reports/homework1_imbalanced_classification/README.md) |
-| **铁路网络降维与聚类** | 从多站点行程构造时间矩阵，通过 MDS、UMAP 等方法降维，对照站点地理关系并检验聚类 | [专题说明](notebooks/railway_analysis/README.md) · [报告](reports/homework2_railway/README.md) |
+固定批次包含 4,800 条生成样本、24 个特征、10 个类别。全样本中，最大类有 1,516 条，最小类只有 104 条。只报总体准确率会把少数类的错误淹没；作业从多数类基线出发，再比较分类器、标准化、类别权重和超参数。
 
-### 结果预览
+![固定批次的十分类样本数，类别 0 到 9 依次为 1516、900、621、456、365、294、223、173、148、104。](docs/assets/class-profile.svg)
 
-| 分类阈值示例 | 铁路行程时间矩阵 |
-| :--- | :--- |
-| [![课件示例：分类阈值扫描](docs/assets/figures/ch04_fig5_threshold_sweep.png)](docs/assets/figures/ch04_fig5_threshold_sweep.png) | [![铁路实验：34 节点有向模型历时矩阵](reports/homework2_railway/figures/final_problem1_20261114/fig1_raw_directed34_final.png)](reports/homework2_railway/figures/final_problem1_20261114/fig1_raw_directed34_final.png) |
-| 来自配套课件脚本，第 4 章。 | 来自铁路专题保留的 34 节点批次，为模型历时而非现场计时。 |
+这张图取自[固定批次类别统计 CSV](notebooks/imbalanced_classification/runs/20261020_221259_7f297c/results/class_distribution.csv)，只画 `split=all`，不重复计入训练集和测试集。它说明**数据构成**，不是模型准确率。[题目与执行顺序](notebooks/imbalanced_classification/README.md) · [分类实验报告](reports/homework1_imbalanced_classification/README.md) · [图表生成源](docs/visual-sources/build_class_profile.py)
 
-点击图片可查看原图。两图各自使用所属章节或实验的口径，不构成跨实验比较。
+### 实验 B｜相近的铁路节点，指地理位置还是行程时间？
 
-## 环境与启动
+下图是报告保留的 **34 节点有向模型化时间矩阵**，不是线路图，也不是现场实测时刻表。应先读矩阵的单位与缺失结构，再比较降维对距离、邻域和聚类的保真程度。
 
-安装 Anaconda 或 Miniconda，在仓库根目录运行：
+[![实验原图：34 节点有向时间矩阵热图，点开可看完整坐标与图例。](reports/homework2_railway/figures/final_problem1_20261114/fig1_raw_directed34_final.png)](reports/homework2_railway/figures/final_problem1_20261114/fig1_raw_directed34_final.png)
+
+[铁路实验与固定输入说明](notebooks/railway_analysis/README.md) · [图件清单与来源批次](reports/homework2_railway/figures/final_problem1_20261114/figure_manifest.json) · [34 与 33 节点分别记录的降维结果](notebooks/railway_analysis/data/analysis/user_stage2_baseline_20261114_145338_648190/baseline_metrics.csv) · [铁路实验报告](reports/homework2_railway/README.md)。优先使用保留的输入复核；重新采集的行程不是原批次。
+
+## 先运行一个不依赖数据文件的例子
+
+从仓库根目录，用 [Conda 环境定义](environment.yml)准备 Python 3.12：
 
 ```bash
 conda env create -f environment.yml
 conda activate pda312
-jupyter notebook --notebook-dir notebooks
+python docs/code/ch02_scipy_distance_metrics.py
 ```
 
-[environment.yml](environment.yml) 配置 Python 3.12 和通用学习依赖。Windows 也可运行仓库的 [PowerShell 启动脚本](start-jupyter.ps1) 或 [批处理启动脚本](start-jupyter.bat)。
+[脚本](docs/code/ch02_scipy_distance_metrics.py)比较向量 `0,1,…,99` 与它的两倍。两个向量方向相同，但长度不同：欧氏距离约 **573.018**，余弦距离约 **0**。这也说明“相近”必须先明确度量方式。
 
-铁路专题额外依赖和固定数据批次见 [专题复现说明](notebooks/railway_analysis/README.md) 与 [requirements.txt](notebooks/railway_analysis/requirements.txt)。历史采集窗口已结束；查阅原实验请选择保留产物，不将新抓取的数据当作同一批。
+要按单元运行作业，使用 `jupyter notebook --notebook-dir notebooks`。铁路额外依赖列在[专题 requirements](notebooks/railway_analysis/requirements.txt)中；本机快捷启动脚本包含作者机器上的目录，换电脑请使用上面的相对路径命令。
 
-## 结构与维护
+## 资料索引
 
-- [`docs/`](docs/README.md)：课件整理、配套脚本、生成图与[文档自检](docs/tools/check_docs.py)。
-- [`notebooks/`](notebooks/)：个人练习、课程作业与固定实验输入。
-- [`reports/`](reports/README.md)：报告成品、构建流程与结果核验。
-- [`skills/pdf-to-notes/`](skills/pdf-to-notes/SKILL.md)：PDF 转结构化笔记的维护流程。[AGENTS.md](AGENTS.md) 记录本仓库的协作规则。
-- [`archive/`](archive/)：历史整理记录，不参与正常运行。
+- [章节笔记](docs/机器学习课件代码学习笔记.md)与[配套脚本](docs/code/)：从 NumPy、pandas 和 SciPy，到监督学习、降维与聚类。[阈值扫描图](docs/assets/figures/ch04_fig5_threshold_sweep.png)是章节教学示例，不是上述两项作业的成绩。
+- [Jupyter 作业](notebooks/)与[报告索引](reports/README.md)：Notebook 保存练习；报告目录保存交付成品、图件及构建说明。
+- [协作说明](AGENTS.md)、[笔记整理流程](skills/pdf-to-notes/SKILL.md)和[历史归档](archive/)服务于课程材料维护，无需为阅读结果运行归档代码。
 
-## 许可证
-
-仓库许可证见 [木兰宽松许可证，第 2 版](LICENSE)。引用课程材料或第三方数据时，应分别核对原材料的来源和相关使用条款。
+仓库附[木兰宽松许可证第 2 版](LICENSE)。课件和外部数据应分别核对来源及授权；本项目是课程实验记录，不是生产模型或出行服务。
