@@ -1,34 +1,51 @@
-# Python for Data Analysis
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/assets/analysis-papers-phone.svg">
+  <img src="docs/assets/analysis-papers.svg" alt="数据分析实验手记。图版为 33 个铁路节点在 MDS 的真实二维坐标，示意时间距离结构，而非地理位置。" width="100%">
+</picture>
 
-![Python for Data Analysis：计算实验手册。并列索引不平衡分类和铁路时间矩阵两项课程实验。](docs/assets/lab-cover.svg)
+# 数据分析实验手记
 
-把一张实验图追溯到它的输入。这里分别保存课程笔记、可单独执行的 Python 示例、Jupyter 作业和固定实验结果。可以从一项方法开始学习，也可以沿着“报告 → 图表 → 结果表”反向核对。
+**一个分数能否代表少数类？一张二维图能否保留原来的距离？** 这两项课程实验共用一种读法：先看图，再查度量，最后回到生成它的那张表。一个研究分类，一个研究铁路时间矩阵；它们的结果不能合并排名。
 
-[看两项实验](#两项课程实验) · [试跑距离度量](#先运行一个不依赖数据文件的例子) · [课程笔记与脚本](docs/README.md) · [报告索引](reports/README.md)
+[读分类实验](#分类器的两种分数) · [读铁路实验](#时间不是经纬度) · [运行一个例子](#动手算一次距离) · [查阅报告](reports/README.md)
 
-## 两项课程实验
+## 分类器的两种分数
 
-![两条证据路径：不平衡分类从固定划分经分类比较到类别表和报告；铁路专题从固定时间矩阵经降维聚类到结果和报告。](docs/assets/lab-workflow.svg)
+固定批次有 **4,800 条合成样本、24 个特征和 10 类**。最大的类别有 1,516 条，最小的只有 104 条。总体准确率按样本计数；Macro-F1 则先算各类 F1，再对类别等权平均。
 
-### 实验 A｜类别不平衡时，为什么不只看准确率？
+![同一 Q3 批次：空心圆为准确率、实心圆为宏平均 F1，横轴 0 至 100%。四种分类器的两个分数均有差异。](docs/assets/q3-paired-metrics.svg)
 
-固定批次包含 4,800 条生成样本、24 个特征、10 个类别。全样本中，最大类有 1,516 条，最小类只有 104 条。只报总体准确率会把少数类的错误淹没；作业从多数类基线出发，再比较分类器、标准化、类别权重和超参数。
+**怎样读图：** 在固定 Q3 比较中，SVC 的准确率是 **79.50%**，Macro-F1 是 **66.99%**。这两个数描述不同问题，不能相减当作“性能下降”。要定位被忽略的类别，应继续看[分类别结果](notebooks/imbalanced_classification/q3_runs/20261021_111602_87b2fd/q3_per_class.csv)，而不只看冠军是哪一个。
 
-![固定批次的十分类样本数，类别 0 到 9 依次为 1516、900、621、456、365、294、223、173、148、104。](docs/assets/class-profile.svg)
+<details>
+<summary>查看四种模型的可复制数据与图源</summary>
 
-这张图取自[固定批次类别统计 CSV](notebooks/imbalanced_classification/runs/20261020_221259_7f297c/results/class_distribution.csv)，只画 `split=all`，不重复计入训练集和测试集。它说明**数据构成**，不是模型准确率。[题目与执行顺序](notebooks/imbalanced_classification/README.md) · [分类实验报告](reports/homework1_imbalanced_classification/README.md) · [图表生成源](docs/visual-sources/build_class_profile.py)
+| Q3 模型 | 准确率 | Macro-F1 |
+| --- | ---: | ---: |
+| SVC | 79.50% | 66.99% |
+| KNN | 72.83% | 59.82% |
+| Logistic Regression | 56.58% | 38.68% |
+| Decision Tree | 49.58% | 35.91% |
 
-### 实验 B｜相近的铁路节点，指地理位置还是行程时间？
+来源：[Q3 模型汇总 CSV](notebooks/imbalanced_classification/q3_runs/20261021_111602_87b2fd/q3_summary.csv)；样本数取自[全样本分类计数](notebooks/imbalanced_classification/runs/20261020_221259_7f297c/results/class_distribution.csv)的 `split=all`。两者分别描述模型评价和样本组成。[图版生成器](docs/visual-sources/build_native_plates.py) · [完整作业报告](reports/homework1_imbalanced_classification/README.md)
 
-下图是报告保留的 **34 节点有向模型化时间矩阵**，不是线路图，也不是现场实测时刻表。应先读矩阵的单位与缺失结构，再比较降维对距离、邻域和聚类的保真程度。
+</details>
 
-[![实验原图：34 节点有向时间矩阵热图，点开可看完整坐标与图例。](reports/homework2_railway/figures/final_problem1_20261114/fig1_raw_directed34_final.png)](reports/homework2_railway/figures/final_problem1_20261114/fig1_raw_directed34_final.png)
+---
 
-[铁路实验与固定输入说明](notebooks/railway_analysis/README.md) · [图件清单与来源批次](reports/homework2_railway/figures/final_problem1_20261114/figure_manifest.json) · [34 与 33 节点分别记录的降维结果](notebooks/railway_analysis/data/analysis/user_stage2_baseline_20261114_145338_648190/baseline_metrics.csv) · [铁路实验报告](reports/homework2_railway/README.md)。优先使用保留的输入复核；重新采集的行程不是原批次。
+## 时间不是经纬度
 
-## 先运行一个不依赖数据文件的例子
+两座城市在这里“接近”，指的是模型中的铁路行程时间接近，不是地图上的直线距离短。先读**有向矩阵**，再问二维表示保留了多少原始结构。
 
-从仓库根目录，用 [Conda 环境定义](environment.yml)准备 Python 3.12：
+[![原报告图：34 个节点的有向模型化时间矩阵；点击查看带坐标和单位的原图。](reports/homework2_railway/figures/final_problem1_20261114/fig1_raw_directed34_final.png)](reports/homework2_railway/figures/final_problem1_20261114/fig1_raw_directed34_final.png)
+
+**图与图不能混读。** 上图是报告的 **34 节点**有向矩阵，不是实时刻表；封面用的是 **33 节点** `access_60_n33` 基线的 MDS 坐标。在这份固定输入、seed 42 上，二维 MDS 的距离 Spearman 为 **0.9670**，五近邻重合度为 **0.7455**。前者说明远近排序较一致，后者提示局部邻居没有全部保留。旋转坐标图不会改变点间距离。
+
+[原图与 SHA-256 清单](reports/homework2_railway/figures/final_problem1_20261114/figure_manifest.json) · [33 节点坐标表](notebooks/railway_analysis/data/analysis/user_stage2_baseline_20261114_145338_648190/access_60_n33_MDS_seed42_coordinates.csv) · [分情景指标表](notebooks/railway_analysis/data/analysis/user_stage2_baseline_20261114_145338_648190/baseline_metrics.csv) · [铁路报告](reports/homework2_railway/README.md)
+
+## 动手算一次距离
+
+从仓库根目录执行，不需要额外下载数据：
 
 ```bash
 conda env create -f environment.yml
@@ -36,14 +53,13 @@ conda activate pda312
 python docs/code/ch02_scipy_distance_metrics.py
 ```
 
-[脚本](docs/code/ch02_scipy_distance_metrics.py)比较向量 `0,1,…,99` 与它的两倍。两个向量方向相同，但长度不同：欧氏距离约 **573.018**，余弦距离约 **0**。这也说明“相近”必须先明确度量方式。
+[这个脚本](docs/code/ch02_scipy_distance_metrics.py)比较向量 `0,1,…,99` 与它的两倍：欧氏距离约 **573.018**，余弦距离约 **0**。方向没变，长度变了。交互运行作业可用 `jupyter notebook --notebook-dir notebooks`；铁路专题另有[依赖说明](notebooks/railway_analysis/requirements.txt)。
 
-要按单元运行作业，使用 `jupyter notebook --notebook-dir notebooks`。铁路额外依赖列在[专题 requirements](notebooks/railway_analysis/requirements.txt)中；本机快捷启动脚本包含作者机器上的目录，换电脑请使用上面的相对路径命令。
+<details>
+<summary>资料目录、教学示例与使用边界</summary>
 
-## 资料索引
+[章节笔记](docs/机器学习课件代码学习笔记.md) · [独立脚本](docs/code/) · [Jupyter 作业](notebooks/) · [报告索引](reports/README.md) · [维护说明](AGENTS.md) · [历史归档](archive/)
 
-- [章节笔记](docs/机器学习课件代码学习笔记.md)与[配套脚本](docs/code/)：从 NumPy、pandas 和 SciPy，到监督学习、降维与聚类。[阈值扫描图](docs/assets/figures/ch04_fig5_threshold_sweep.png)是章节教学示例，不是上述两项作业的成绩。
-- [Jupyter 作业](notebooks/)与[报告索引](reports/README.md)：Notebook 保存练习；报告目录保存交付成品、图件及构建说明。
-- [协作说明](AGENTS.md)、[笔记整理流程](skills/pdf-to-notes/SKILL.md)和[历史归档](archive/)服务于课程材料维护，无需为阅读结果运行归档代码。
+[章节阈值扫描](docs/assets/figures/ch04_fig5_threshold_sweep.png)是教学示例，并非两个专题的实验成绩。课件及外部数据须分别核对来源和授权；仓库附[木兰宽松许可证第 2 版](LICENSE)。本仓库不提供实时出行服务。
 
-仓库附[木兰宽松许可证第 2 版](LICENSE)。课件和外部数据应分别核对来源及授权；本项目是课程实验记录，不是生产模型或出行服务。
+</details>
